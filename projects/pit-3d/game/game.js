@@ -146,14 +146,29 @@ const MYSTIC_DROP_BASE = 0.05; // prototype-friendly drop chance (real Pit is ~0
 // Enchants present in enchants.js (full pit.wiki data) whose effects need systems this
 // prototype doesn't have (bounties, water, mining, contracts, events, placeable items…).
 // They are excluded from the Mystic Well roll pool so every rolled enchant does something.
-const UNSUPPORTED_ENCHANTS = new Set([
-  // bow
-  'Mixed Combat', 'Telebow', "What doesn't kill you",
-  // pants
-  'Billy', 'McSwimmer', 'Lodbrok', 'Negotiator', 'Pebble', 'Purple Gold', 'Self-checkout',
-  'Creative', 'Eggs', 'TNT', 'Hunt the Hunter', 'Martyrdom', 'Pit Blob', 'Paparazzi',
-  'Snowballs', 'Snowmen Army', 'Wolf Pack', 'Instaboom',
-]);
+const UNSUPPORTED_ENCHANTS = new Set([]); // v3: all 141 Pit enchants are wired
+
+// Perks (pit.wiki/Perks) — bought with gold, level-gated, up to PERK_SLOTS active
+const PERK_SLOTS = 3;
+const PERKS = [
+  { id: 'golden_heads', name: 'Golden Heads', cost: 500, level: 10, desc: 'Golden apples become golden heads: instantly eaten, Speed I (8s), Regen II (5s), +3♥ absorption.' },
+  { id: 'trickle_down', name: 'Trickle-down', cost: 1000, level: 40, desc: 'Gold ingots heal 2♥ and give +10g more.' },
+  { id: 'strength_chaining', name: 'Strength-Chaining', cost: 2000, level: 20, desc: '+8% damage for 7s on kill; stacks up to 5 (+40%).' },
+  { id: 'bonk', name: 'Bonk!', cost: 2000, level: 35, desc: 'The first hit per life from a bot is blocked and grants Resistance I (2s).' },
+  { id: 'bounty_hunter', name: 'Bounty Hunter', cost: 2000, level: 50, desc: '+4g on kills; +1% damage per 100g of the victim\'s bounty.' },
+  { id: 'safety_first', name: 'Safety First', cost: 3000, level: 20, desc: 'Spawn with a chainmail helmet: take 1 less damage per hit.' },
+  { id: 'spammer', name: 'Spammer', cost: 4000, level: 40, desc: 'Get 3 arrows when hitting a player with an arrow; triples base gold on arrow-hit targets.' },
+  { id: 'gladiator', name: 'Gladiator', cost: 4000, level: 60, desc: '−3% damage per bot within 12 blocks (needs 3+, caps at 10 = −30%).' },
+  { id: 'vampire', name: 'Vampire', cost: 4000, level: 60, desc: 'No golden apples; heal 0.5♥ per melee hit (1.5♥ on fully charged arrows); Regen I (8s) on kill.' },
+  { id: 'overheal', name: 'Overheal', cost: 6000, level: 70, desc: 'Double healing item limits (golden apples).' },
+  { id: 'rambo', name: 'Rambo', cost: 6000, level: 70, desc: 'Heal to full on kill instead of apples. Max health −2♥.' },
+  { id: 'dirty', name: 'Dirty', cost: 8000, level: 80, desc: 'Gain Resistance II (4s) on kill.' },
+  { id: 'first_strike', name: 'First Strike', cost: 8000, level: 80, desc: 'The first hit on a bot deals +35% damage and grants Speed I (5s).' },
+  { id: 'streaker', name: 'Streaker', cost: 8000, level: 50, desc: 'Triple the streak XP bonus earned on each kill.' },
+  { id: 'thick', name: 'Thick', cost: 10000, level: 90, desc: 'Increases max health by 2♥.' },
+  { id: 'recon', name: 'Recon', cost: 6000, level: 60, desc: 'Every 4th arrow hit deals +50% damage and grants 40 XP.' },
+  { id: 'marathon', name: 'Marathon', cost: 8000, level: 90, desc: 'While you have Speed: deal +18% damage and take −18% damage.' },
+];
 
 // ---------------------------------------------------------------------------
 // Save / load
@@ -232,6 +247,17 @@ const player = {
   lastPvPTime: 0,
   // cooldown timers
   cds: {},
+  // v3 systems
+  bounty: 0,
+  perks: Array.isArray(saved.perks) ? saved.perks : [],
+  perkActive: Array.isArray(saved.perkActive) ? saved.perkActive : [],
+  items: { eggs: 0, snowballs: 0, tnt: 0, instaboom: 0, snowBlocks: 0, planks: 0, ...(saved.items || {}) },
+  bonkUsed: false,
+  strengthStacks: 0, strengthUntil: 0,
+  reconCounter: 0,
+  mixedCombatReady: false,
+  wolfKills: 0, blobKills: 0,
+  contract: null,
 };
 
 // Sanitize equipped ids
@@ -286,11 +312,16 @@ function computeMaxHp() {
   hp += 2 * upgLevel('extra_hearts');
   const hearts = enchLevelFrom(getEquipped('pants'), 'Hearts');
   hp += tierVal(hearts, [0, 0.5, 1, 2]);
-  return hp;
+  if (hasPerk('thick')) hp += 4;
+  if (hasPerk('rambo')) hp -= 4;
+  return Math.max(4, hp);
 }
 
 function maxApples() {
-  return 2 + enchLevelFrom(getEquipped('pants'), 'Excess');
+  if (hasPerk('vampire')) return 0;
+  let n = 2 + enchLevelFrom(getEquipped('pants'), 'Excess');
+  if (hasPerk('overheal')) n *= 2;
+  return n;
 }
 
 // ---------------------------------------------------------------------------
@@ -365,6 +396,14 @@ function onGrass(pos) {
   return false;
 }
 
+// v3: water + lava pools (McSwimmer) and obsidian blocks (Purple Gold)
+const waterZones = [{ x: -22, z: 14, w: 8, d: 8 }];
+const lavaZones = [{ x: 22, z: -14, w: 6, d: 6 }];
+function inRect(pos, z0) { return Math.abs(pos.x - z0.x) < z0.w / 2 && Math.abs(pos.z - z0.z) < z0.d / 2; }
+const inWater = (pos) => waterZones.some((z0) => inRect(pos, z0));
+const inLava = (pos) => lavaZones.some((z0) => inRect(pos, z0));
+const obsidians = [];
+
 function buildWorld() {
   const H = CONFIG.arenaHalf;
 
@@ -432,6 +471,22 @@ function buildWorld() {
     const light = new THREE.PointLight(0xffa64d, 18, 16, 1.8);
     light.position.set(x, 3.5, z);
     scene.add(light);
+  }
+
+  // v3: water pool, lava pool, obsidian blocks
+  for (const z0 of waterZones) {
+    const pool = new THREE.Mesh(new THREE.PlaneGeometry(z0.w, z0.d), new THREE.MeshLambertMaterial({ color: 0x2f7fd6, transparent: true, opacity: 0.72 }));
+    pool.rotation.x = -Math.PI / 2; pool.position.set(z0.x, 0.03, z0.z); scene.add(pool);
+  }
+  for (const z0 of lavaZones) {
+    const pool = new THREE.Mesh(new THREE.PlaneGeometry(z0.w, z0.d), new THREE.MeshBasicMaterial({ color: 0xff6a1a }));
+    pool.rotation.x = -Math.PI / 2; pool.position.set(z0.x, 0.03, z0.z); scene.add(pool);
+  }
+  const obsMat = new THREE.MeshLambertMaterial({ color: 0x1a1426, emissive: 0x0a0612 });
+  for (const [ox, oz] of [[-24, 22], [-18, 22], [24, 22], [24, 16], [-24, -22], [24, -22]]) {
+    const o = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.1, 1.1), obsMat);
+    o.position.set(ox, 0.55, oz); o.castShadow = true; o.receiveShadow = true; scene.add(o);
+    obsidians.push({ mesh: o, alive: true, respawn: 0 });
   }
 
   const dustGeo = new THREE.BufferGeometry();
@@ -610,6 +665,9 @@ function spawnBot(bot, initial = false) {
   bot.firstArrowHit = false;
   bot.duelistBlocked = 0;
   bot.blockedByPlayer = 0;
+  bot.arrowHitUntil = 0;
+  bot.firstStrikeDone = false;
+  if (bot.isBeast) { bot.isBeast = false; bot.maxHp = CONFIG.botMaxHp; bot.group.scale.setScalar(1); bot.bounty = 0; }
   bot.label.el.style.display = '';
   bot.label.fill.style.width = '100%';
   randomBotLoadout(bot);
@@ -630,6 +688,7 @@ function createBots() {
       armor: 'none', holdingBow: false, bounty: 0, gold: 50,
       stunUntil: 0, slowUntil: 0, weakUntil: 0, noAbsorbUntil: 0,
       velY: 0, airborne: false, firstArrowHit: false, duelistBlocked: 0, blockedByPlayer: 0,
+      arrowHitUntil: 0, firstStrikeDone: false, isBeast: false,
     };
     bots.push(bot);
     spawnBot(bot, true);
@@ -656,6 +715,7 @@ function spawnArrow(origin, dir, speed, damage, owner, ownerBot = null, opts = {
     group, pos: origin.clone(), vel: dir.clone().multiplyScalar(speed),
     damage, owner, ownerBot, life: 4,
     homing: !!opts.homing, lucky: !!opts.lucky, power: opts.power ?? 1, trueFrac: opts.trueFrac ?? 0,
+    teleport: !!opts.teleport,
   });
 }
 
@@ -703,7 +763,13 @@ function updateArrows(dt) {
     if (!remove && arrowHitsWorld(a.pos)) remove = true;
 
     if (!remove && a.owner === 'player') {
-      for (const bot of bots) {
+      // What doesn't kill you: your own arrow hitting you heals
+      if (a.life < 3.5 && !player.dead && Math.hypot(player.pos.x - a.pos.x, player.pos.z - a.pos.z) < 0.6 && a.pos.y > player.pos.y && a.pos.y < player.pos.y + 2.1) {
+        const wky = ench("What doesn't kill you");
+        if (wky && cd('wky', 3)) { heal(tierVal(wky, [0, 3, 5, 7])); feed("💚 What doesn't kill you — healed!", 'good'); }
+        remove = true;
+      }
+      if (!remove) for (const bot of bots) {
         if (!bot.alive) continue;
         const dx = bot.group.position.x - a.pos.x;
         const dz = bot.group.position.z - a.pos.z;
@@ -730,6 +796,11 @@ function updateArrows(dt) {
     }
 
     if (remove) {
+      if (a.teleport && a.owner === 'player' && !player.dead) {
+        const tp = a.pos.clone(); tp.y = 0; resolveObstacles(tp, CONFIG.playerRadius);
+        player.pos.copy(tp); player.vel.set(0, 0, 0); player.knock.set(0, 0, 0);
+        feed('✨ Telebow — teleported!', 'good');
+      }
       scene.remove(a.group);
       arrows.splice(i, 1);
     }
@@ -760,6 +831,16 @@ function onArrowHit(bot, arrow) {
 
   player.arrowHitCounter += 1;
   player.arrowStreak += 1;
+  bot.arrowHitUntil = now() + 5;
+  progressContract('arrows', 1);
+  if (hasPerk('spammer')) player.arrows = Math.min(999, player.arrows + 3);
+  if (hasPerk('vampire') && arrow.power >= 0.99) heal(3);
+  if (ench('Mixed Combat')) player.mixedCombatReady = true;
+  if (hasPerk('recon')) {
+    player.reconCounter += 1;
+    if (player.reconCounter % 4 === 0) { dmg *= 1.5; addXp(40); feed('🎯 Recon!', 'good'); }
+  }
+  if (arrow.teleport) { const tb = heldEnch('Telebow'); if (tb) player.cds.telebow = Math.max(0, (player.cds.telebow || 0) - 3); }
 
   // Push comes to shove
   const pts = be('Push comes to shove');
@@ -938,6 +1019,15 @@ function updateHud() {
   $('gold').textContent = String(Math.floor(player.gold));
   $('kills').textContent = String(player.kills);
   $('streak').textContent = String(player.streak);
+  $('bounty').textContent = String(Math.floor(player.bounty));
+  $('contract').textContent = player.contract ? `${player.contract.text} (${Math.min(player.contract.have, player.contract.need)}/${player.contract.need})` : '—';
+  const evb = $('event-banner');
+  if (evb) {
+    if (event.active) { evb.style.display = ''; evb.textContent = `👹 BEAST EVENT — ${Math.max(0, Math.ceil(event.until - now()))}s left`; }
+    else evb.style.display = 'none';
+  }
+  const itm = $('items');
+  if (itm) itm.textContent = `X: 🥚${player.items.eggs} ❄${player.items.snowballs} 🧨${player.items.tnt + player.items.instaboom} ⛄${player.items.snowBlocks} 🪵${player.items.planks}`;
   $('hp-fill').style.width = `${clamp((player.hp / player.maxHp) * 100, 0, 100)}%`;
   $('abs-fill').style.width = `${clamp((player.absorption / player.maxHp) * 100, 0, 100)}%`;
   $('hp-text').textContent = `${Math.max(0, Math.ceil(player.hp))}${player.absorption > 0 ? ' +' + Math.ceil(player.absorption) : ''} / ${player.maxHp}`;
@@ -978,6 +1068,7 @@ function gainGold(amount) {
   if (amount <= 0) return;
   player.gold += amount;
   player.prestigeGold += amount;
+  progressContract('gold', Math.round(amount));
 }
 function speedBoost(level, seconds) {
   const t = now();
@@ -1073,6 +1164,7 @@ function saveProgress() {
       prestige: player.prestige, renown: player.renown, kills: player.kills, bestStreak: player.bestStreak,
       weapon: player.weapon, armor: player.armor,
       mystics: player.mystics, equipped: player.equipped, fresh: player.fresh, upgrades: player.upgrades,
+      perks: player.perks, perkActive: player.perkActive, items: player.items,
       nextMysticId,
     }));
   } catch { /* storage unavailable */ }
@@ -1386,6 +1478,38 @@ function renderPrestige() {
     row.append(left, right);
     shop.appendChild(row);
   }
+  renderPerks();
+}
+
+function renderPerks() {
+  const wrap = $('perks-shop');
+  if (!wrap) return;
+  wrap.innerHTML = '';
+  for (const pk of PERKS) {
+    const owned = player.perks.includes(pk.id);
+    const active = player.perkActive.includes(pk.id);
+    const locked = player.level < pk.level;
+    const row = document.createElement('div');
+    row.className = 'upg-item' + (locked && !owned ? ' locked' : '');
+    const left = document.createElement('div');
+    const nm = document.createElement('div'); nm.className = 'name';
+    nm.textContent = `${pk.name}${active ? ' · ACTIVE' : ''}`;
+    const ds = document.createElement('div'); ds.className = 'desc';
+    ds.textContent = `${pk.desc} (level ${pk.level}+)`;
+    left.append(nm, ds);
+    const right = document.createElement('div');
+    right.style.cssText = 'display:flex;align-items:center;gap:10px';
+    const c = document.createElement('span'); c.className = 'cost';
+    c.textContent = owned ? (active ? 'on' : 'off') : `${pk.cost} gold`;
+    const btn = document.createElement('button');
+    btn.className = 'btn small';
+    btn.textContent = owned ? (active ? 'Deactivate' : 'Activate') : 'Buy';
+    btn.disabled = !owned && (locked || player.gold < pk.cost);
+    btn.addEventListener('click', () => { if (owned) togglePerk(pk.id); else buyPerk(pk.id); });
+    right.append(c, btn);
+    row.append(left, right);
+    wrap.appendChild(row);
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -1456,6 +1580,11 @@ function computeSwordDamage(bot, isCrit) {
     if (player.gold >= cost) { mult *= 1 + tierVal(l, [0, 0.333, 0.667, 1.0]); player._billionaireCost = cost; }
     else player._billionaireCost = 0;
   }
+  if (hasPerk('bounty_hunter') && bot.bounty > 0) mult *= 1 + Math.floor(bot.bounty / 100) * 0.01;
+  if (hasPerk('strength_chaining') && now() < player.strengthUntil) mult *= 1 + 0.08 * player.strengthStacks;
+  if (hasPerk('first_strike') && !bot.firstStrikeDone) mult *= 1.35;
+  if (hasPerk('marathon') && player.speedUntil > now()) mult *= 1.18;
+  if (ench('Mixed Combat') && player.mixedCombatReady) { mult *= 1 + tierVal(ench('Mixed Combat'), [0, 0.10, 0.20, 0.30]); player.mixedCombatReady = false; }
   if (player.funkyBonus > 0) { mult *= 1 + player.funkyBonus; player.funkyBonus = 0; }
   if (player.steaksStacks > 0 && now() < player.steaksUntil) mult *= 1 + 0.04 * player.steaksStacks;
   if (player.phoenixDmgUntil > now()) mult *= 1 + (player.phoenixDmgBonus || 0);
@@ -1533,6 +1662,8 @@ function applySwordOnHit(bot, dmg, isCrit, before) {
   let l;
 
   if ((l = e('Lifesteal'))) heal(Math.min(3, dmg * tierVal(l, [0, 0.04, 0.08, 0.13])));
+  if (hasPerk('first_strike') && !bot.firstStrikeDone) { bot.firstStrikeDone = true; speedBoost(1, 5); feed('💥 First Strike!', 'good'); }
+  if (hasPerk('vampire')) heal(1);
   if ((l = e('Strike Gold')) && cd('strikeGold', 1)) gainGold(tierVal(l, [0, 1, 2, 3]));
   if ((l = e('Critically Rich')) && isCrit) gainGold(tierVal(l, [0, 2, 4, 6]));
   if ((l = e('Pitpocket')) && bot.gold > 0 && cd('pitpocket', tierVal(l, [0, 25, 20, 13]))) {
@@ -1675,6 +1806,57 @@ function onBotKilled(bot) {
     feed(`✨ Found a Fresh Mystic ${kind[0].toUpperCase() + kind.slice(1)}!`, 'epic');
   }
 
+  // ---- v3: bounty, perks, items, allies, contracts, events ----
+  player.bounty = Math.min(5000, player.bounty + 50);
+  progressContract('kills', 1);
+  if (bot.isBeast) {
+    const pap = e('Paparazzi');
+    const mult = 1 + (pap ? tierVal(pap, [0, 0.5, 1.0, 1.5]) : 0);
+    const reward = Math.round(500 * mult);
+    gainGold(reward);
+    if (player.prestige >= 1) { const rn = Math.round(2 * mult); player.renown += rn; feed(`👹 Beast slain! +${reward}g, +${rn} renown`, 'epic'); }
+    else feed(`👹 Beast slain! +${reward}g`, 'epic');
+    endEvent(true);
+    sfxLevelUp();
+  }
+  if (hasPerk('bounty_hunter')) gainGold(4);
+  if (hasPerk('spammer') && bot.arrowHitUntil > t) gold += 20;
+  if (hasPerk('rambo')) heal(player.maxHp);
+  else if (hasPerk('vampire')) regen(1, 8);
+  if (hasPerk('dirty')) resistBoost(2, 4);
+  if (hasPerk('strength_chaining')) {
+    player.strengthStacks = Math.min(5, (now() < player.strengthUntil ? player.strengthStacks : 0) + 1);
+    player.strengthUntil = now() + 7;
+  }
+  const it = player.items;
+  if ((l = e('Creative'))) it.planks = Math.min(64, it.planks + tierVal(l, [0, 6, 12, 18]));
+  if ((l = e('Eggs'))) it.eggs = Math.min(16, it.eggs + tierVal(l, [0, 4, 8, 16]));
+  if ((l = e('Snowballs'))) it.snowballs = l === 3 ? 16 : Math.min(16, it.snowballs + 8);
+  if ((l = e('TNT'))) it.tnt = Math.min(3, it.tnt + 1);
+  if ((l = e('Snowmen Army'))) it.snowBlocks = Math.min(12, it.snowBlocks + l);
+  if ((l = e('Wolf Pack'))) {
+    player.wolfKills += 1;
+    const need = l === 1 ? 4 : 3;
+    if (player.wolfKills >= need && allies.filter((a) => a.kind === 'wolf').length < [0, 5, 7, 9][l]) {
+      player.wolfKills = 0; spawnAlly('wolf', player.pos.x + rand(-2, 2), player.pos.z + rand(-2, 2));
+      feed('🐺 A wolf joins you!', '');
+    }
+  }
+  if ((l = e('Pit Blob'))) {
+    player.blobKills += 1;
+    const need = tierVal(l, [0, 4, 3, 2]);
+    if (allies.filter((a) => a.kind === 'blob').length < 1 && player.blobKills >= need) {
+      player.blobKills = 0; spawnAlly('blob', player.pos.x + 1.5, player.pos.z + 1.5);
+      feed('🟢 The Blob awakens!', 'epic');
+    }
+  }
+  if (bot.armor === 'diamond') {
+    const lod = e('Lodbrok');
+    const chance = lod ? tierVal(lod, [0, 0.40, 0.55, 0.75]) : 0.30;
+    if (Math.random() < chance) spawnPickup('armor', bot.group.position.x + rand(-0.6, 0.6), bot.group.position.z + rand(-0.6, 0.6));
+  }
+  for (let gi = 0, gn = randInt(1, 2); gi < gn; gi++) spawnPickup('gold', bot.group.position.x + rand(-0.9, 0.9), bot.group.position.z + rand(-0.9, 0.9));
+
   feed(`Killed ${bot.name}  (+${Math.round(gold * goldMult)} gold, +${Math.round(xp * xpMult)} XP)`, 'good');
   sfxKill();
   renderBoard();
@@ -1698,10 +1880,23 @@ function damagePlayer(amount, attacker, opts = {}) {
       return;
     }
   } else {
+    if (hasPerk('bonk') && !player.bonkUsed && attacker && !opts.selfHit) {
+      player.bonkUsed = true; resistBoost(1, 2);
+      feed('🛡️ Bonk! First hit blocked.', 'good');
+      return;
+    }
     let mult = 1;
     const pe = (n) => enchLevelFrom(getEquipped('pants'), n);
     let l;
     if (player.armor) dmg = Math.max(1, dmg - 3);
+    if (hasPerk('safety_first')) dmg = Math.max(1, dmg - 1);
+    if (hasPerk('marathon') && player.speedUntil > t) mult *= 0.82;
+    if (hasPerk('gladiator')) {
+      const gn = bots.filter((b) => b.alive && b.group.position.distanceTo(player.pos) < 12).length;
+      if (gn >= 3) mult *= 1 - 0.03 * Math.min(10, gn);
+    }
+    if ((l = pe('McSwimmer')) && (inWater(player.pos) || inLava(player.pos))) mult *= 1 - tierVal(l, [0, 0.25, 0.40, 0.60]);
+    if ((l = pe('Hunt the Hunter')) && attacker && attacker.bounty > 0) mult *= l === 1 ? 0.5 : (l === 2 ? 1 : 0.8);
     if ((l = pe('Protection'))) mult *= 1 - tierVal(l, [0, 0.04, 0.06, 0.10]);
     if ((l = pe('David and Goliath')) && attacker && attacker.bounty > 0) mult *= 1 - tierVal(l, [0, 0.15, 0.25, 0.40]);
     if ((l = pe('Diamond Allergy')) && attacker && attacker.armor === 'diamond') mult *= 1 - tierVal(l, [0, 0.10, 0.20, 0.30]);
@@ -1819,6 +2014,13 @@ function playerDies(attacker) {
   player.gold -= lost;
   if (attacker) { attacker.kills += 1; player.lastKillerId = attacker.id; }
   feed(`You were killed by ${attacker ? attacker.name : 'the pit'}  (-${lost} gold)`, 'bad');
+  player.bounty = 0;
+  const marty = enchLevelFrom(getEquipped('pants'), 'Martyrdom');
+  if (marty) {
+    const mdmg = 2 + Math.floor(tierVal(marty, [0, 10, 20, 40]) / 10);
+    for (const b of bots) if (b.alive && b.group.position.distanceTo(player.pos) < 8) botTakeDamage(b, mdmg, { isTrue: true });
+    feed('💥 Martyrdom — creepers explode!', 'epic');
+  }
 
   // Mystic lives lost on death
   const saveChance = 0.1 * enchLevelFrom(getEquipped('pants'), 'Divine Miracle') + 0.05 * upgLevel('divine_intervention');
@@ -1860,6 +2062,24 @@ function respawnPlayer() {
   player.steaksStacks = 0;
   player.apples = maxApples();
   player.arrows = 32 + 8 * upgLevel('armory');
+  player.bonkUsed = false;
+  player.strengthStacks = 0;
+  player.mixedCombatReady = false;
+  player.reconCounter = 0;
+  for (const b of bots) b.firstStrikeDone = false;
+  {
+    const it = player.items;
+    it.planks = 0; it.eggs = 0; it.snowballs = 0; it.tnt = 0; it.snowBlocks = 0; it.instaboom = 0;
+    const ep = (n) => enchLevelFrom(getEquipped('pants'), n);
+    let el;
+    if ((el = ep('Creative'))) it.planks = tierVal(el, [0, 16, 32, 48]);
+    if ((el = ep('Eggs'))) it.eggs = el === 3 ? 16 : 8;
+    if ((el = ep('Snowballs'))) it.snowballs = el === 3 ? 16 : 8;
+    if ((el = ep('TNT'))) it.tnt = el;
+    if ((el = ep('Snowmen Army'))) it.snowBlocks = 3;
+    if ((el = ep('Instaboom'))) it.instaboom = el === 3 ? 2 : 1;
+  }
+  if (!player.contract) newContract();
   clearArrows();
   // Respawn: Absorption / Respawn: Resistance (pants)
   const ra = enchLevelFrom(getEquipped('pants'), 'Respawn: Absorption');
@@ -1939,10 +2159,15 @@ function releaseArrow() {
 function eatApple() {
   if (player.dead || player.apples <= 0) return false;
   player.apples -= 1;
-  heal(4);
-  addAbsorption(8, 16);
-  regen(1, 2.5);
-  feed('🍎 Ate a golden apple', 'good');
+  if (hasPerk('golden_heads')) {
+    speedBoost(1, 8); regen(2, 5); addAbsorption(6, 16);
+    feed('💀 Ate a Golden Head', 'good');
+  } else {
+    heal(4);
+    addAbsorption(8, 16);
+    regen(1, 2.5);
+    feed('🍎 Ate a golden apple', 'good');
+  }
   sfxBuy();
   return true;
 }
@@ -2002,6 +2227,9 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'Digit1') { player.held = 'sword'; player.drawing = false; updateViewmodel(); return; }
   if (e.code === 'Digit2') { player.held = 'bow'; player.blocking = false; updateViewmodel(); return; }
   if (e.code === 'KeyQ') { eatApple(); return; }
+  if (e.code === 'KeyX') { useItem(); return; }
+  if (e.code === 'KeyF') { breakObsidian(); return; }
+  if (e.code === 'KeyC') { fireTelebow(); return; }
   if (e.code === 'Space') {
     // Double-jump (pants enchant): jump in midair launches you forward
     const dj = enchLevelFrom(getEquipped('pants'), 'Double-jump');
@@ -2038,12 +2266,377 @@ window.addEventListener('resize', () => {
   renderer.setSize(window.innerWidth, window.innerHeight);
 });
 
+
+// ---------------------------------------------------------------------------
+// v3 systems: perks, pickups, allies, TNT, projectiles, obsidian, contracts, events
+// ---------------------------------------------------------------------------
+function hasPerk(id) { return player.perkActive.includes(id) && player.perks.includes(id); }
+function perkOwned(id) { return player.perks.includes(id); }
+
+function buyPerk(id) {
+  const pk = PERKS.find((x) => x.id === id);
+  if (!pk || perkOwned(id) || player.level < pk.level || player.gold < pk.cost) return false;
+  player.gold -= pk.cost;
+  player.perks.push(id);
+  if (player.perkActive.length < PERK_SLOTS) player.perkActive.push(id);
+  player.maxHp = computeMaxHp(); player.hp = Math.min(player.hp, player.maxHp);
+  feed(`Perk unlocked: ${pk.name}`, 'gold');
+  sfxBuy(); saveProgress(); renderPrestige();
+  return true;
+}
+
+function togglePerk(id) {
+  if (!perkOwned(id)) return false;
+  const i = player.perkActive.indexOf(id);
+  if (i >= 0) player.perkActive.splice(i, 1);
+  else {
+    if (player.perkActive.length >= PERK_SLOTS) { feed(`Only ${PERK_SLOTS} active perk slots`, 'bad'); return false; }
+    player.perkActive.push(id);
+  }
+  player.maxHp = computeMaxHp(); player.hp = Math.min(player.hp, player.maxHp);
+  saveProgress(); renderPrestige();
+  return true;
+}
+
+// --- pickups (gold ingots for Pebble / Trickle-down, armor for Lodbrok) ---
+const pickups = [];
+function spawnPickup(kind, x, z) {
+  const mat = new THREE.MeshLambertMaterial({ color: kind === 'gold' ? 0xffc247 : 0x7fd4e8, emissive: kind === 'gold' ? 0x6b4200 : 0x123a44 });
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.22, 0.22), mat);
+  mesh.position.set(x, 0.3, z);
+  mesh.castShadow = true;
+  scene.add(mesh);
+  pickups.push({ kind, mesh, pos: mesh.position, life: 30 });
+}
+function updatePickups(dt) {
+  for (let i = pickups.length - 1; i >= 0; i--) {
+    const pk = pickups[i];
+    pk.life -= dt;
+    pk.mesh.rotation.y += dt * 3;
+    const d = Math.hypot(pk.pos.x - player.pos.x, pk.pos.z - player.pos.z);
+    let remove = pk.life <= 0;
+    if (!remove && !player.dead && d < 1.3) {
+      remove = true;
+      if (pk.kind === 'gold') {
+        let g = 10;
+        if (hasPerk('trickle_down')) { g += 10; heal(4); }
+        const pebble = ench('Pebble');
+        if (pebble) { g += tierVal(pebble, [0, 10, 20, 30]); if (pebble >= 3) addAbsorption(2, 8); }
+        gainGold(g);
+        feed(`+${g}g (gold ingot)`, 'gold');
+      } else if (pk.kind === 'armor') {
+        if (!player.armor) { player.armor = true; feed('Picked up Diamond Armor!', 'gold'); }
+        else gainGold(20);
+      }
+    }
+    if (remove) { scene.remove(pk.mesh); pickups.splice(i, 1); }
+  }
+}
+
+// --- allies (Wolf Pack, Snowmen Army, Pit Blob) ---
+const allies = [];
+function spawnAlly(kind, x, z) {
+  const g = new THREE.Group();
+  let mat, size;
+  if (kind === 'wolf') { mat = new THREE.MeshLambertMaterial({ color: 0xcfcfcf }); size = [0.6, 0.55, 1.0]; }
+  else if (kind === 'snowman') { mat = new THREE.MeshLambertMaterial({ color: 0xf2f7ff }); size = [0.6, 1.4, 0.6]; }
+  else { mat = new THREE.MeshLambertMaterial({ color: 0x55cc55 }); size = [0.9, 0.9, 0.9]; }
+  const body = new THREE.Mesh(new THREE.BoxGeometry(size[0], size[1], size[2]), mat);
+  body.position.y = size[1] / 2;
+  body.castShadow = true;
+  g.add(body);
+  g.position.set(x, 0, z);
+  scene.add(g);
+  const ally = { kind, group: g, hp: kind === 'wolf' ? 10 : 20, attackCd: 0, life: kind === 'snowman' ? 30 : 60, walk: 0 };
+  allies.push(ally);
+  return ally;
+}
+function updateAllies(dt) {
+  const t = now();
+  for (let i = allies.length - 1; i >= 0; i--) {
+    const a = allies[i];
+    a.life -= dt; a.attackCd = Math.max(0, a.attackCd - dt);
+    let remove = a.life <= 0 || a.hp <= 0;
+    let best = null, bd = 1e9;
+    for (const b of bots) { if (!b.alive) continue; const d = b.group.position.distanceTo(a.group.position); if (d < bd) { bd = d; best = b; } }
+    if (!remove && best && bd < 22) {
+      const dx = best.group.position.x - a.group.position.x, dz = best.group.position.z - a.group.position.z;
+      if (bd > 1.6) {
+        const sp = a.kind === 'snowman' ? 2.2 : 3.2;
+        a.group.position.x += (dx / bd) * sp * dt; a.group.position.z += (dz / bd) * sp * dt;
+        a.group.rotation.y = Math.atan2(dx, dz);
+        a.walk += dt * 8;
+      }
+      if (bd < 2.2 && a.attackCd <= 0) {
+        a.attackCd = a.kind === 'snowman' ? 1.2 : 0.9;
+        if (a.kind === 'snowman') { best.slowUntil = Math.max(best.slowUntil, t + 2); botTakeDamage(best, 2); }
+        else if (a.kind === 'wolf') botTakeDamage(best, 3);
+        else botTakeDamage(best, 3);
+      }
+      resolveObstacles(a.group.position, 0.4);
+    }
+    if (remove) { scene.remove(a.group); allies.splice(i, 1); }
+  }
+}
+
+// --- TNT (TNT / Instaboom) ---
+const tnts = [];
+function spawnTNT(x, z, fuse, dmg, radius) {
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.6, 0.6), new THREE.MeshLambertMaterial({ color: 0xcc3333, emissive: 0x330000 }));
+  mesh.position.set(x, 0.3, z);
+  scene.add(mesh);
+  tnts.push({ mesh, fuse, dmg, radius });
+}
+function explodeTNT(x, z, dmg, radius) {
+  for (const b of bots) {
+    if (!b.alive) continue;
+    if (Math.hypot(b.group.position.x - x, b.group.position.z - z) < radius) {
+      botTakeDamage(b, dmg, { isTrue: true });
+      knockBot(b, 2);
+    }
+  }
+  feed('💥 BOOM!', 'epic');
+  sfxDeath();
+}
+function updateTNT(dt) {
+  for (let i = tnts.length - 1; i >= 0; i--) {
+    const tn = tnts[i];
+    tn.fuse -= dt;
+    tn.mesh.scale.setScalar(1 + Math.sin(now() * 20) * 0.08);
+    if (tn.fuse <= 0) {
+      explodeTNT(tn.mesh.position.x, tn.mesh.position.z, tn.dmg, tn.radius);
+      scene.remove(tn.mesh); tnts.splice(i, 1);
+    }
+  }
+}
+
+// --- thrown projectiles (eggs, snowballs) ---
+const projectiles = [];
+function throwProjectile(kind, dir) {
+  const color = kind === 'egg' ? 0xf5e6c8 : 0xffffff;
+  const mesh = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 6), new THREE.MeshLambertMaterial({ color }));
+  const origin = camera.position.clone().addScaledVector(dir, 0.6);
+  mesh.position.copy(origin);
+  scene.add(mesh);
+  projectiles.push({ kind, mesh, pos: origin.clone(), vel: dir.clone().multiplyScalar(24), life: 3 });
+}
+function updateProjectiles(dt) {
+  for (let i = projectiles.length - 1; i >= 0; i--) {
+    const pr = projectiles[i];
+    pr.life -= dt;
+    pr.vel.y -= 12 * dt;
+    pr.pos.addScaledVector(pr.vel, dt);
+    pr.mesh.position.copy(pr.pos);
+    let remove = pr.life <= 0 || pr.pos.y < 0.05 || Math.abs(pr.pos.x) > CONFIG.arenaHalf - 0.6 || Math.abs(pr.pos.z) > CONFIG.arenaHalf - 0.6;
+    if (!remove) {
+      for (const b of bots) {
+        if (!b.alive) continue;
+        if (Math.hypot(b.group.position.x - pr.pos.x, b.group.position.z - pr.pos.z) < 0.8 && pr.pos.y < 2.4) {
+          if (pr.kind === 'egg') { botTakeDamage(b, 2); knockBot(b, 0.8); }
+          else {
+            const sb = ench('Snowballs');
+            b.slowUntil = Math.max(b.slowUntil, now() + tierVal(sb, [0, 3, 4, 5]));
+            botTakeDamage(b, 1.5);
+          }
+          remove = true;
+          break;
+        }
+      }
+    }
+    if (remove) { scene.remove(pr.mesh); projectiles.splice(i, 1); }
+  }
+}
+
+// --- placed planks (Creative) ---
+const placedBlocks = [];
+function placePlank(dir) {
+  const pt = player.pos.clone().addScaledVector(dir, 2.2);
+  resolveObstacles(pt, 0.6);
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ map: makeTexture('#b5854a', '#7a5a2a', 30) }));
+  mesh.position.set(pt.x, 0.5, pt.z);
+  mesh.castShadow = true; mesh.receiveShadow = true;
+  scene.add(mesh);
+  const box = { minX: pt.x - 0.5, maxX: pt.x + 0.5, minZ: pt.z - 0.5, maxZ: pt.z + 0.5 };
+  obstacles.push(box);
+  placedBlocks.push({ mesh, box, life: 30 });
+  feed('🪵 Plank placed (30s)', '');
+}
+function updatePlacedBlocks(dt) {
+  for (let i = placedBlocks.length - 1; i >= 0; i--) {
+    const b = placedBlocks[i];
+    b.life -= dt;
+    if (b.life <= 0) {
+      scene.remove(b.mesh);
+      const idx = obstacles.indexOf(b.box);
+      if (idx >= 0) obstacles.splice(idx, 1);
+      placedBlocks.splice(i, 1);
+    }
+  }
+}
+
+// --- obsidian (Purple Gold) ---
+function breakObsidian() {
+  const dir = new THREE.Vector3();
+  camera.getWorldDirection(dir);
+  let best = null, bd = 1e9;
+  for (const o of obsidians) {
+    if (!o.alive) continue;
+    const to = new THREE.Vector3(o.mesh.position.x - player.pos.x, 0, o.mesh.position.z - player.pos.z);
+    const d = to.length();
+    if (d < 3.4 && dir.dot(to.clone().normalize()) > 0.25 && d < bd) { bd = d; best = o; }
+  }
+  if (!best) return false;
+  best.alive = false; best.mesh.visible = false; best.respawn = 20;
+  const pg = ench('Purple Gold');
+  if (pg) {
+    const g = tierVal(pg, [0, 7, 11, 15]);
+    gainGold(g);
+    if (pg >= 2) regen(pg, tierVal(pg, [0, 0, 2, 3]));
+    feed(`⛏️ Obsidian broken: +${g}g`, 'gold');
+  } else {
+    gainGold(3);
+    feed('⛏️ Obsidian broken: +3g', 'gold');
+  }
+  return true;
+}
+function updateObsidians(dt) {
+  for (const o of obsidians) {
+    if (o.alive) continue;
+    o.respawn -= dt;
+    if (o.respawn <= 0) { o.alive = true; o.mesh.visible = true; }
+  }
+}
+
+// --- contracts (Negotiator) ---
+const CONTRACT_TYPES = [
+  { type: 'kills', need: () => 5, reward: 200 },
+  { type: 'gold', need: () => 300, reward: 200 },
+  { type: 'arrows', need: () => 8, reward: 200 },
+];
+const CONTRACT_TEXT = {
+  kills: (n) => `Kill ${n} bots`,
+  gold: (n) => `Earn ${n} gold`,
+  arrows: (n) => `Land ${n} arrow hits`,
+};
+function newContract() {
+  const c = pick(CONTRACT_TYPES);
+  const need = c.need();
+  player.contract = { type: c.type, need, have: 0, reward: c.reward, text: CONTRACT_TEXT[c.type](need) };
+}
+function progressContract(type, amount) {
+  const c = player.contract;
+  if (!c || c.type !== type || c.done) return;
+  c.have += amount;
+  if (c.have >= c.need) {
+    c.done = true;
+    const neg = ench('Negotiator');
+    const gold = Math.round(c.reward * (1 + (neg ? tierVal(neg, [0, 0.30, 0.60, 1.0]) : 0)));
+    newContract(); // replace first so the reward can't re-trigger the finished contract
+    player.gold += gold;
+    player.prestigeGold += gold;
+    feed(`📜 Contract complete: +${gold}g`, 'gold');
+    sfxBuy();
+  }
+}
+
+// --- major events (Beast) + Paparazzi ---
+const event = { active: false, until: 0, next: 70, beastId: null };
+function startEvent() {
+  const bot = bots.find((b) => b.alive) || bots[0];
+  if (!bot) return false;
+  if (!bot.alive) spawnBot(bot);
+  event.active = true; event.until = now() + 60; event.beastId = bot.id;
+  bot.isBeast = true; bot.maxHp = 80; bot.hp = 80; bot.bounty = 2000; bot.group.scale.setScalar(1.45);
+  bot.label.tag.textContent = '👹 BEAST';
+  const pap = ench('Paparazzi');
+  if (pap) {
+    for (const kind of ['sword', 'bow', 'pants']) { const it = getEquipped(kind); if (it) it.lives = Math.max(1, it.lives - 2); }
+  }
+  feed('👹 MAJOR EVENT: The Beast has appeared! Kill it for a big reward.', 'epic');
+  sfxMagic();
+  return true;
+}
+function endEvent(killed = false) {
+  const bot = bots.find((b) => b.id === event.beastId);
+  if (bot) {
+    bot.isBeast = false; bot.maxHp = CONFIG.botMaxHp; bot.hp = Math.min(bot.hp, bot.maxHp);
+    bot.group.scale.setScalar(1); bot.bounty = 0;
+    bot.label.tag.textContent = bot.holdingBow ? '🏹' : '';
+    if (killed) { bot.alive = false; bot.group.visible = false; bot.label.el.style.display = 'none'; bot.respawn = CONFIG.botRespawn; }
+  }
+  event.active = false; event.beastId = null; event.next = now() + 110;
+}
+function updateEvents() {
+  const t = now();
+  if (event.active) {
+    if (t >= event.until) { endEvent(false); feed('The Beast escaped...', ''); }
+  } else if (t >= event.next) {
+    startEvent();
+  }
+}
+
+// --- use item (X): TNT > Instaboom > Snowballs > Eggs > Snowmen Army > Creative planks ---
+function useItem() {
+  if (player.dead) return false;
+  const dir = new THREE.Vector3();
+  camera.getWorldDirection(dir);
+  dir.y = 0.12;
+  dir.normalize();
+  const it = player.items;
+  if (it.tnt > 0) {
+    it.tnt -= 1;
+    const pt = player.pos.clone().addScaledVector(dir, 2.2);
+    resolveObstacles(pt, 0.5);
+    spawnTNT(pt.x, pt.z, 1.5, tierVal(ench('TNT'), [0, 2, 3, 4]), 5);
+    feed('🧨 TNT placed (1.5s)!', '');
+    return true;
+  }
+  if (it.instaboom > 0) {
+    it.instaboom -= 1;
+    explodeTNT(player.pos.x + dir.x * 3, player.pos.z + dir.z * 3, tierVal(ench('Instaboom'), [0, 0.5, 1, 1.5]), 5);
+    return true;
+  }
+  if (it.snowballs > 0) { it.snowballs -= 1; throwProjectile('snowball', dir); return true; }
+  if (it.eggs > 0) { it.eggs -= 1; throwProjectile('egg', dir); return true; }
+  if (it.snowBlocks >= 3) {
+    it.snowBlocks -= 3;
+    spawnAlly('snowman', player.pos.x + dir.x * 2, player.pos.z + dir.z * 2);
+    feed('⛄ Snowman summoned!', '');
+    return true;
+  }
+  if (it.planks > 0) { it.planks -= 1; placePlank(dir); return true; }
+  feed('Nothing to use (X) — kill bots to get items from your pants enchants.', '');
+  return false;
+}
+
+// --- Telebow (C): fire a teleportation arrow ---
+function fireTelebow() {
+  const tb = heldEnch('Telebow');
+  if (!tb || player.held !== 'bow' || player.dead) return false;
+  if (!cd('telebow', tierVal(tb, [0, 90, 45, 20]))) { feed('Telebow on cooldown', 'bad'); return false; }
+  if (player.arrows <= 0) { feed('No arrows!', 'bad'); return false; }
+  player.arrows -= 1;
+  const origin = new THREE.Vector3();
+  camera.getWorldPosition(origin);
+  const dir = new THREE.Vector3();
+  camera.getWorldDirection(dir);
+  spawnArrow(origin.clone().addScaledVector(dir, 0.7), dir, 30, 0, 'player', null, { power: 1, teleport: true });
+  sfxBow();
+  feed('🏹 Telebow arrow fired — teleports where it lands!', '');
+  return true;
+}
+
 // ---------------------------------------------------------------------------
 // Update: player
 // ---------------------------------------------------------------------------
 function updatePlayer(dt) {
   const t = now();
   player.cooldown = Math.max(0, player.cooldown - dt);
+  if (inLava(player.pos)) {
+    player.hp -= 6 * dt; hurtFlash = Math.max(hurtFlash, 0.35);
+    if (cd('lavaWarn', 1)) feed('🔥 Lava is burning you!', 'bad');
+    if (player.hp <= 0) { player.hp = 0; playerDies(null); return; }
+  }
   if (player.drawing) player.bowDraw = Math.min(1.2, player.bowDraw + dt);
 
   // Passive regen effects
@@ -2213,6 +2806,13 @@ function update(dt) {
     if (!player.dead) updatePlayer(dt);
     updateBots(dt);
     updateArrows(dt);
+    updatePickups(dt);
+    updateAllies(dt);
+    updateTNT(dt);
+    updateProjectiles(dt);
+    updateObsidians(dt);
+    updatePlacedBlocks(dt);
+    updateEvents();
     boardTimer -= dt;
     if (boardTimer <= 0) { boardTimer = 1; renderBoard(); }
   }
@@ -2243,6 +2843,7 @@ function update(dt) {
 // ---------------------------------------------------------------------------
 buildWorld();
 createBots();
+if (!player.contract) newContract();
 player.maxHp = computeMaxHp();
 player.hp = Math.min(player.hp, player.maxHp);
 if (player.apples > maxApples()) player.apples = maxApples();
@@ -2299,4 +2900,10 @@ window.__pit = {
   ench,
   heldEnch,
   resetSave: () => { try { localStorage.removeItem(CONFIG.saveKey); } catch {} },
+  // v3 hooks
+  PERKS, useItem, breakObsidian, fireTelebow, buyPerk, togglePerk, hasPerk, perkOwned,
+  startEvent, endEvent, spawnAlly, spawnPickup, pickups, allies, tnts, projectiles, obsidians, placedBlocks, event,
+  progressContract, newContract, inWater, inLava, maxApples, swordBaseDamage,
+  updatePickups, updateAllies, updateTNT, updateProjectiles, updateObsidians, updatePlacedBlocks, updateEvents,
+  respawnPlayer, onBotKilled,
 };

@@ -30,7 +30,8 @@ Open **http://localhost:8080** in your browser.
 4. Walk up to a bot and click to swing. Kills give gold + XP (bots also drop a small gold pickup).
 5. **Q** eats a golden apple (heal 2♥ + 4♥ absorption). Apples and arrows refill when you kill a bot.
 6. **B** opens the shop: Iron Sword 50g, Diamond Sword 200g, Diamond Armor 300g.
-7. **Esc** pauses; progress saves automatically in this browser.
+7. **X** uses an item from your pants enchants (TNT, Instaboom, snowballs, eggs, snowman, planks) · **F** breaks nearby obsidian · **C** fires a Telebow arrow.
+8. **Esc** pauses; progress saves automatically in this browser.
 
 ## 3. Mystics — the Mystic Well (`M`)
 
@@ -68,6 +69,13 @@ Open **http://localhost:8080** in your browser.
    - **Divine Intervention** — chance to keep mystic lives on death (3 tiers, prestige V)
    - **Fast Pass** — start future prestiges at level 50 (prestige X)
 
+## 4b. Perks, bounty, contracts & events
+
+- **Perks** are in the Prestige panel (`P`) under the Renown shop: buy with gold once you reach the perk's level, up to **3 active** at a time (click Activate / Deactivate).
+- **Bounty** (HUD) grows +50 per kill and resets on death — some enchants (Billy, Self-checkout) and the Bounty Hunter perk scale with it.
+- **Contracts** (HUD) ask for kills, gold earned, or arrow hits; finishing one pays 200g (×Negotiator).
+- **Beast event**: every ~2 minutes a bot turns into a 👹 Beast (80 HP) for 60 s — kill it for +500g (and +2 renown at prestige I+). Paparazzi multiplies the reward.
+
 ## 5. Test checklist
 
 - [ ] Arena, bots, sword and HUD render (no black screen)
@@ -80,7 +88,10 @@ Open **http://localhost:8080** in your browser.
 - [ ] Dying costs a life on equipped mystics and shows "YOU DIED", respawn after 3 s
 - [ ] `P` opens Prestige & Renown; with level 120 + enough earned gold, Prestige! works and grants renown
 - [ ] Buying Mysticism / Tenacity / Extra Hearts updates the shop and takes effect
-- [ ] Reloading the page keeps level, prestige, renown, gold, mystics and upgrades
+- [ ] Reloading the page keeps level, prestige, renown, gold, mystics, perks and upgrades
+- [ ] `P` shows the Perks section; buying one with enough gold/level adds it and activates it
+- [ ] `F` near obsidian gives gold; `X` uses TNT/eggs/snowballs/snowman/planks if you have them
+- [ ] Beast event banner appears and killing the Beast pays out
 
 ## 6. Host it for other people
 

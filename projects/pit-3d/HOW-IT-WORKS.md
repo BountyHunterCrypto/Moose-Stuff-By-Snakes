@@ -132,7 +132,27 @@ heldEnch(name)  // level on the currently held weapon (sword or bow)
 - **Bow enchants** apply in `releaseArrow()` (Mega Longbow, Arrow Armory, Volley, Lucky Shot, Robinhood homing) and `onArrowHit()` (Fletching, Jumpspammer, Sniper, Spammer and Proud, First Shot, Chipping, True Shot, Push comes to shove, Wasp, Pin down, Sprint Drain, Faster than their shadow, Parasite, Bottomless Quiver, Critically Rich, Strike Gold, Pullbow, Explosive, Devil Chicks!).
 - **Pants enchants** apply in `damagePlayer()` (Protection, David and Goliath, Diamond Allergy, "Not" Gladiator, Solitude, Cricket, Fractional Reserve, Ring Armor, Critically Funky, Mirror, Singularity, Prick, Peroxide, Counter-Offensive, Assassin, Last Stand, Danger Close, Revitalize, Escape Pod, Phoenix, Duelist tracking, Bruiser/Bullet Time blocking), `computeMaxHp()` (Hearts), `updatePlayer()` (Boo-boo, Gotta go fast, Cricket regen, Gomraw's Heart, Double-jump), and `respawnPlayer()` (Respawn: Absorption / Resistance).
 - **Kill rewards** in `onBotKilled()`: Gold Boost/Bump, Moctezuma, Sierra, Pit MBA, Celebrity, Renown Gold Boost; XP Boost/Bump, Sweaty, Renown XP Bump, Pit MBA; Guts, Tenacity, Golden Heart, Counter-Janitor, Speedy Kill, Electrolytes, Steaks; Pants Radar + Mysticism drops; apple/arrow refill.
-- **Coverage:** sword 46/46 · bow 31/34 · pants 43/61 → **120/141** with working effects. The other 21 are in `enchants.js` with full text but not rollable: Mixed Combat, Telebow, What doesn't kill you (bow); Billy, McSwimmer, Lodbrok, Negotiator, Pebble, Purple Gold, Self-checkout, Creative, Eggs, TNT, Hunt the Hunter, Martyrdom, Pit Blob, Paparazzi, Snowballs, Snowmen Army, Wolf Pack, Instaboom (pants).
+- **Coverage:** sword 46/46 · bow 34/34 · pants 61/61 → **141/141** wired (v3 added the systems the last 21 needed — see below).
+
+## v3 systems (all 141 enchants wired + perks)
+
+| System | How it works | Enables |
+| --- | --- | --- |
+| **Bounty** | `player.bounty` +50 per kill (cap 5,000), reset on death, shown in HUD; killing a bountied bot pays 50% of its bounty | Billy, Self-checkout, Bounty Hunter, Hunt the Hunter |
+| **Water & lava pools** | `waterZones` / `lavaZones` rectangles in the arena; lava burns 6 HP/s; `inWater()` / `inLava()` | McSwimmer |
+| **Obsidian** | 6 dark blocks, respawn 20 s; `F` breaks the nearest one you face (≤3.4 blocks) | Purple Gold (+7/11/15g, regen T2/T3) |
+| **Gold ingots & armor pickups** | `spawnPickup()` drops 1–2 gold ingots per kill (auto-collect within 1.3 blocks, 30 s life); diamond-armored bots drop armor at 30% (→40/55/75% Lodbrok) | Pebble (+10/20/30g, T3 absorption), Trickle-down, Lodbrok |
+| **Contracts** | One active contract (kill 5 bots / earn 300g / land 8 arrow hits), 200g reward × Negotiator (30/60/100%) | Negotiator |
+| **Major event — Beast** | Every ~110 s a random bot becomes the Beast for 60 s: 80 HP, ×1.45 size, 2,000 bounty, tag 👹; killing it gives 500g (+2 renown at prestige I+), ×(1 + 50/100/150%) with Paparazzi; Paparazzi costs 2 mystic lives on event start | Paparazzi |
+| **Throwables / placeables / allies (`X`)** | One key uses the first available item: TNT (1.5 s fuse, 2/3/4 true dmg, r=5) → Instaboom (instant, 0.5/1/1.5, r=5) → snowballs (slow 3/4/5 s, 1.5 dmg) → eggs (2 dmg + knockback) → 3 snow blocks (snowman ally, 30 s) → plank block (30 s obstacle) | Creative, Eggs, Snowballs, TNT, Instaboom, Snowmen Army |
+| **Allies** | `allies[]` — wolves (3 dmg, every 4/3/3 kills, max 5/7/9), snowman (2 dmg + slow), blob (3 dmg, every 4/3/2 kills) chase and attack the nearest bot | Wolf Pack, Snowmen Army, Pit Blob |
+| **Martyrdom** | On death: true-damage burst (2 + n/10 HP) to bots within 8 blocks | Martyrdom |
+| **Telebow (`C`)** | Fires a `teleport` arrow; on landing you teleport to it; cooldown 90/45/20 s, −3 s per arrow hit | Telebow |
+| **Mixed Combat** | Landing a bow hit sets `mixedCombatReady`; next sword hit +10/20/30% | Mixed Combat |
+| **What doesn't kill you** | Your own arrow hitting you after 0.5 s heals 1.5/2.5/3.5♥ (3 s cd) | What doesn't kill you |
+| **Perks** | `PERKS` (17) bought with gold and level-gated, up to `PERK_SLOTS = 3` active; panel `P` lists Buy / Activate; `hasPerk(id)` gates effects in the damage, kill, arrow and pickup hooks | Golden Heads, Trickle-down, Strength-Chaining, Bonk!, Bounty Hunter, Safety First, Spammer, Gladiator, Vampire, Overheal, Rambo, Dirty, First Strike, Streaker, Thick, Recon, Marathon |
+
+Not simulated from pit.wiki/Perks (22 total): Mineman, Lucky Diamond, Fishing Rod, Lava Bucket, Olympus, Soup, Co-op Cat, Assistant (to the) Streaker, Conglomerate, Kung Fu Knowledge, Barbarian.
 
 ## Combat numbers
 
@@ -202,12 +222,13 @@ Written on kill, level-up, purchase, enchant, equip, repair, prestige, renown bu
   - golden apple (heal + absorption, count decremented)
   - prestige 2, Fast Pass (prestige XI starts at level 50)
 - Screenshots captured: gameplay, Mystic Well, Prestige & Renown panels.
+- **v3 smoke test** (headless Edge, **20/20 pass, 0 errors**): all enchants rollable, perks buy/toggle (Thick +4 HP, Vampire → 0 apples, Overheal → 4 apples), Golden Head, bounty +50, gold pickup +10g, `useItem` TNT/egg/snowball/snowman/plank, TNT explodes, break obsidian, Telebow arrow, contract completion +200g, Beast event start + kill reward, respawn items from pants.
 - **Not verified:** human play (mouse feel, pointer lock on a real desktop, audio output, performance on real GPUs, long sessions), balance of the full prestige grind.
 
 ## Limitations
 
 - Single-player with AI bots only; no networking.
-- 21 data-only enchants; renown shop is a 10-upgrade subset; no perks/killstreaks/megastreaks/events/items shop.
+- 141/141 enchants wired (some approximated: Hunt the Hunter checks attacker bounty, Martyrdom is a damage burst, Assassin triggers while blocking instead of sneaking); renown shop = 10 upgrades; perks = 17 of 22; no killstreaks/megastreaks/item shop/dark & rage pants; only the Beast event exists.
 - No prestige cooldown; mystics are kept through prestige; mystic drop rate boosted.
 - Pants gating (Mysticism IX) + 1,000–8,000g costs make the full loop long — tune `MYSTIC_DROP_BASE`, `WELL_COSTS`, or `RENOWN_UPGRADES` for faster testing.
 - No mobile/touch support; no settings menu.

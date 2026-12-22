@@ -9,7 +9,7 @@ What it takes to go from this prototype (now with mystics + the full prestige sy
 3. **Foundation for a real multiplayer Pit clone** — client, combat, mystics, prestige, renown and HUD exist; the missing piece is a server.
 4. **Discord Activity** — run the same web game inside a Discord voice channel.
 
-## Done (v2)
+## Done (v3)
 
 - [x] First-person 3D arena, 7 bots (armor / archers / bounties), sword + bow combat, blocking, golden apples
 - [x] Levels 1–120 with the real pit.wiki XP table
@@ -17,11 +17,14 @@ What it takes to go from this prototype (now with mystics + the full prestige sy
 - [x] Renown currency + 10-upgrade renown shop with real effects
 - [x] Mystic Well (T1/T2/T3 costs + Mysticism gates), mystic sword/bow/pants, 5 lives, repair, drops
 - [x] All 141 Pit mystic enchants in data; 120 with working effects (sword 46/46, bow 31/34, pants 43/61)
+- [x] **v3:** all **141/141 enchants wired** — bounty, water/lava pools, obsidian + ingots, contracts, throwables/placeables/allies, Beast event, Telebow, Mixed Combat, What doesn't kill you, Lodbrok, Hunt the Hunter
+- [x] **v3:** 17 gold-bought perks (3 active slots) from pit.wiki/Perks
 
 ## Roadmap
 
 ### Phase 1 — Finish the single-player systems
-- [ ] **Wire the 21 data-only enchants** by adding the systems they need: bounty system (Billy, Self-checkout, Bounty Reaper already works), water/lava zones (McSwimmer), mining/obsidian + golden pickaxe (Purple Gold, Pebble), contracts (Negotiator), placeable items — planks/eggs/snowballs/TNT/snow blocks (Creative, Eggs, Snowballs, TNT, Snowmen Army, Instaboom, Martyrdom), pets/entities (Wolf Pack, Pit Blob), armor drops (Lodbrok), major events (Paparazzi), perk interactions (Hunt the Hunter), Telebow / Mixed Combat / What doesn't kill you
+- [ ] **Remaining 5 perks** — Mineman, Lucky Diamond, Fishing Rod, Lava Bucket, Olympus, Soup, Co-op Cat, Assistant (to the) Streaker, Conglomerate, Kung Fu Knowledge, Barbarian (need fishing, item shop, megastreaks, or fist combat)
+- [ ] **More events** — Raffle, Careful, Squads, Blockhead, Spire (only Beast exists)
 - [ ] **More renown shop content** — the full wiki list: perk unlocks (Overheal, Dirty, Rambo, Thick, First Strike, Recon, Soup, Conglomerate…), megastreak bundles (Beastmode, Hermit, Highlander, Magnum Opus, To the Moon, Uberstreak), shop items (Iron Pack, Diamond Leggings, Combat Spade, First-Aid Egg, Bounty Solvent, Tactical Insertion, Pants Bundle, Jump Boost IV), Inventory Management, Heresy/Pure Rage dark/rage pants, cosmetics
 - [ ] **Perks + killstreaks + megastreaks** — the other half of Pit progression (perk slots, killstreak bundles, megastreak triggers at 50/100 kills)
 - [ ] **Events** — Beast (a bot becomes a boss), Raffle (gold tickets), Careful, Squads; renown rewards

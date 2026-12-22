@@ -140,6 +140,7 @@
 <div id="hud">
   <div id="labels"></div>
   <div id="vignette"></div>
+  <div id="event-banner" style="display:none;position:absolute;top:16px;left:50%;transform:translateX(-50%);background:rgba(60,10,80,0.85);border:1px solid #c58cff;color:#f0d6ff;padding:8px 18px;border-radius:10px;font-weight:800;letter-spacing:0.04em;font-size:14px"></div>
 
   <div id="top-left" class="panel">
     <div class="row"><span class="stat-label">Level</span><span class="stat-val" id="level">1</span></div>
@@ -150,6 +151,8 @@
     <div class="row"><span class="stat-label">Gold</span><span class="stat-val" id="gold">100</span></div>
     <div class="row"><span class="stat-label">Kills</span><span class="stat-val" id="kills">0</span></div>
     <div class="row"><span class="stat-label">Streak</span><span class="stat-val" id="streak">0</span></div>
+    <div class="row"><span class="stat-label">Bounty</span><span class="stat-val" id="bounty">0</span></div>
+    <div class="row"><span class="stat-label">Contract</span><span class="stat-val" id="contract" style="font-size:11px;text-align:right">—</span></div>
   </div>
 
   <div id="top-right" class="panel">
@@ -170,6 +173,7 @@
       <span>Armor: <b id="armor">None</b></span>
       <span>Apples: <b id="apples">2</b></span>
       <span>Bots: <b id="bots-alive">0</b></span>
+      <span id="items" style="width:100%;font-size:12px;color:#c9c9d6"></span>
     </div>
   </div>
 
@@ -177,7 +181,8 @@
   <div id="hint">
     <kbd>W A S D</kbd> move · <kbd>Space</kbd> jump · <kbd>Shift</kbd> sprint · <kbd>1</kbd>/<kbd>2</kbd> sword/bow<br>
     <kbd>LMB</kbd> attack · <kbd>RMB</kbd> block (sword) / draw bow · <kbd>Q</kbd> eat apple<br>
-    <kbd>B</kbd> shop · <kbd>M</kbd> mystic well · <kbd>P</kbd> prestige · <kbd>Esc</kbd> pause
+    <kbd>X</kbd> use item (TNT/egg/snowball/snowman/plank) · <kbd>F</kbd> break obsidian · <kbd>C</kbd> telebow<br>
+    <kbd>B</kbd> shop · <kbd>M</kbd> mystic well · <kbd>P</kbd> prestige &amp; perks · <kbd>Esc</kbd> pause
   </div>
 </div>
 
@@ -193,7 +198,10 @@
       <kbd>RMB</kbd><span>Block with sword / hold to draw and release to fire bow</span>
       <kbd>Space</kbd><span>Jump (double-jump with the pants enchant)</span>
       <kbd>Shift</kbd><span>Sprint</span>
-      <kbd>Q</kbd><span>Eat a golden apple (heal + absorption)</span>
+      <kbd>Q</kbd><span>Eat a golden apple / golden head (heal + absorption)</span>
+      <kbd>X</kbd><span>Use an item from your pants enchants (TNT, Instaboom, snowballs, eggs, snowman, planks)</span>
+      <kbd>F</kbd><span>Break nearby obsidian (Purple Gold)</span>
+      <kbd>C</kbd><span>Fire a Telebow arrow (teleports you where it lands)</span>
       <kbd>B</kbd><span>Shop (swords, armor)</span>
       <kbd>M</kbd><span>Mystic Well (enchant fresh items, manage mystics)</span>
       <kbd>P</kbd><span>Prestige &amp; Renown shop</span>
@@ -237,11 +245,13 @@
 <div id="prestige" class="overlay hidden">
   <div class="card">
     <h2>⭐ Prestige &amp; Renown</h2>
-    <p class="note">Reach <b>level 120</b> and earn enough gold during your prestige to reset and gain <b>Renown</b>. Renown buys permanent upgrades. Press <b>P</b> or <b>Esc</b> to close.</p>
+    <p class="note">Reach <b>level 120</b> and earn enough gold during your prestige to reset and gain <b>Renown</b>. Renown buys permanent upgrades. Perks are bought with gold, unlocked by level, and up to 3 can be active at once. Press <b>P</b> or <b>Esc</b> to close.</p>
     <div id="prestige-status"></div>
     <button class="btn" id="prestige-btn" style="width:100%;margin-bottom:6px;">Prestige!</button>
     <div class="section-title">Renown shop</div>
     <div id="renown-shop"></div>
+    <div class="section-title">Perks (gold · max 3 active)</div>
+    <div id="perks-shop"></div>
     <div class="shop-foot">
       <span>Renown: <span id="prestige-renown">0</span> · Gold: <span id="prestige-gold">0</span></span>
       <button class="btn secondary" id="prestige-close">Back to the pit</button>
