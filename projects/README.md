@@ -5,6 +5,7 @@ One folder per project. Each folder follows the structure in [`../templates/proj
 | Folder | Project | Status |
 | --- | --- | --- |
 | [`handy-windows-toolkit/`](handy-windows-toolkit/) | Handy Windows Toolkit | ✅ Working |
+| [`hold-left-click-toggle/`](hold-left-click-toggle/) | Hold Left Click Toggle | ✅ Working |
 
 ## Adding a project
 

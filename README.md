@@ -19,6 +19,7 @@
 | # | Project | Folder | Category | Status | One-line summary |
 | --- | --- | --- | --- | --- | --- |
 | 1 | [Handy Windows Toolkit](projects/handy-windows-toolkit/) | `projects/handy-windows-toolkit/` | PC tools / utilities | ✅ Working | 24 curated Windows utilities for diagnostics, benchmarking, cleanup, drivers, bootable USBs, file management, and customization — with full links and step-by-step usage. |
+| 2 | [Hold Left Click Toggle](projects/hold-left-click-toggle/) | `projects/hold-left-click-toggle/` | Game automation / AutoHotkey | ✅ Working | AutoHotkey v2 macro that toggles rapid clicking at configured screen spots and auto quick-stacks nearby chests (F1/F2/Esc + ~39 min timer). |
 
 > When a project is added, it gets a row here and a folder under [`projects/`](projects/).
 

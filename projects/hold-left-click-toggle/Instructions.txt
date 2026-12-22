@@ -1,0 +1,41 @@
+Press F1 to start the auto-clicking,
+Press F2 to auto sort to nearby chests 
+(If you have 16 empty slots or more in your inventory, it will auto sort for you whenever 14 of them are filled with shards.)
+If you press Esc (Escape), you will close the script immediately and revert back to normal game controls.
+
+IMPORTANT: In order for the script to work, you need the Microsoft app "AutoHotkey v2" from the Windows app store (it is free, don't worry). Once you have the app, you don't actually have to do anything, literally just have it installed.
+
+To start the script, double-click this file named "HoldLeftClickToggle.ahk" once downloaded, or right-click it and hit "Run as administrator." Now it's working with the above controls I stated and functionalities.
+
+This is what the setup looks like: you only need at least a single crystal shard in ANY slot in each chest that you want to be filled up with crystal shards from auto farming. You can fill the chest entirely with 1 shard in every slot for looks, but it is not necessary. Feel free to do this with as many chests as you would like to be full of shards.
+
+As for what the setup looks like, notice how I have the 2x2 space with the "wood platform" positioned there so that I can stand against the wall as I place. That is KEY; make sure you stand against that wall on the left side of it, SPECIFICALLY the left side of it ONLY, the part where I marked in red, just all the way against the left wall.
+
+I marked in blue where you put the single platform, that you hit with a hammer TWICE, and I marked in green where the crystal will be auto-placed once you press F1 after activating my script.
+
+### Adding Extra "Mouses" for More Crystals
+1. **Open the Script**:
+   - Right-click on the **"HoldLeftClickToggle.ahk"** file and select **"Edit Script."**
+
+2. **Find the Click Locations Section**:
+   - Look for the section in the script that starts with `clickLocations := [`.
+   - You will see lines that look like this:
+     ```ahk
+     {x: 992, y: 541},  ; Location 1
+     {x: 570, y: 286},  ; Location 2
+     ```
+
+3. **Add New Locations**:
+   - To add a new click location, copy one of the existing lines and paste it below. Change the `x` and `y` values to the coordinates where you want the mouse to click.
+   - For example, to add a new location:
+     ```ahk
+     {x: 650, y: 400},  ; New Location 3
+     ```
+
+4. **Remove Locations**:
+   - To remove a location, simply delete the line you don’t want.
+
+5. **Save Your Changes**:
+   - After making your changes, click on **"File"** in the top left corner of Notepad and select **"Save."**
+
+Now you can easily add more "mouses" to farm more crystals!
