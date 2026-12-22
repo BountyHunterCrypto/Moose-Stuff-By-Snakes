@@ -1,23 +1,24 @@
 # The Pit 3D — Playable 3D Hypixel Pit Prototype
 
-> **Status:** 🧪 Prototype — playable in the browser (headless smoke test passed; not yet played by a human)
+> **Status:** 🧪 Prototype — playable in the browser (17/17 headless smoke checks pass; not yet played by a human)
 > **Category:** 3D browser game (Three.js) / Hypixel Pit homage
 
 ![The Pit 3D gameplay screenshot](screenshot.png)
 
 ## What is it?
 
-A **real-time 3D first-person arena game** that runs in the browser with no build step — a Hypixel Pit-style pit where you run around a stone arena with a sword, fight AI players (bots), earn gold and XP, level up, and buy better gear in a shop. Everything is in two files: `game/index.html` and `game/game.js` (Three.js from a CDN).
+A **real-time 3D first-person arena game** that runs in the browser with no build step — a Hypixel Pit-style pit where you fight AI players with swords and bows, earn gold and XP, enchant **mystic items** at the Mystic Well, climb to level 120, and **prestige** through the full 50-prestige table to earn renown for permanent upgrades.
 
-This is the "make the Discord Pit bot a real 3D game" project. Discord chat bots can't render 3D in a text channel — the real way to put a 3D game "in Discord" is a web game like this, which can later be wrapped as a **Discord Activity** (embedded app that runs inside a voice channel). This prototype is the playable foundation for that.
+Built on Three.js (CDN import map) with plain HTML/CSS/JS. Files: `game/index.html`, `game/game.js`, `game/enchants.js` (all 141 Pit mystic enchantments from pit.wiki), `game/tools/build_enchants.py`.
 
 ## Why it exists
 
-The Discord bot version (`projects/discord-pit-bot/`) is a text RPG. This is the 3D version people can actually run around and play.
+The Discord bot version (`projects/discord-pit-bot/`) is a text RPG. This is the 3D version people can actually run around and play — and a foundation for a real multiplayer Pit clone / Discord Activity later.
 
 ## Who it's for
 
 - Friends / Discord communities who want a quick browser game to play
+- Hypixel Pit fans who want to see mystics + prestiges in 3D
 - A base to build a real multiplayer Pit clone on top of
 
 ## At a glance
@@ -37,26 +38,66 @@ The Discord bot version (`projects/discord-pit-bot/`) is a text RPG. This is the
 | --- | --- |
 | `W A S D` / arrows | Move |
 | Mouse | Look around (click to lock the pointer) |
-| `LMB` | Attack (hold to keep swinging) |
-| `Space` | Jump |
+| `1` / `2` | Switch held weapon: sword / bow |
+| `LMB` | Attack with sword (hold to keep swinging) |
+| `RMB` | Block with sword (enables Bruiser / Bullet Time / Duelist / Assassin) · hold to draw and release to fire the bow |
+| `Space` | Jump · with the **Double-jump** pants enchant, press in midair to launch forward |
 | `Shift` | Sprint |
-| `B` | Open / close the shop |
-| `Esc` | Pause / release the mouse |
+| `Q` | Eat a golden apple (heal 2♥ + 4♥ absorption) |
+| `B` | Shop (Iron Sword 50g, Diamond Sword 200g, Diamond Armor 300g) |
+| `M` | **Mystic Well** — enchant fresh items, equip/repair your mystics |
+| `P` | **Prestige & Renown** — prestige and buy renown upgrades |
+| `Esc` | Pause / close panel / release mouse |
 
 ## What's in the prototype
 
 | System | Details |
 | --- | --- |
-| **World** | 60×60 stone arena with walls, 8 pillars, 8 gold-banded crates, 4 torch lights, spawn ring, drifting dust particles, sun + shadows |
-| **Player** | First-person controller: pointer-lock look, walk/sprint, jump + gravity, knockback, collision with pillars/crates/walls, view bobbing, 3D sword viewmodel with swing animation |
-| **Bots** | 7 Minecraft-style AI players with name + health-bar labels projected over 3D. They wander, chase you within 16 blocks, punch you in melee, get knocked back, die, and respawn after 6 s |
-| **Combat** | 4.4-block sword reach + aim cone, 0.45 s swing cooldown, damage = weapon + 0–2 random; bots hit for 4–5 minus armor |
-| **Progression** | Kill = +10 gold, +20 XP, +1 kill, +1 streak · XP to next level = `100 × level` · level-up = +50 gold · death = −5 gold, streak reset, 3 s respawn |
-| **Shop** (`B`) | Iron Sword 50 g (+2 dmg) · Diamond Sword 200 g (+5 dmg) · Diamond Armor 300 g (−3 damage taken) — permanent, saved |
-| **HUD** | Level/XP bar, gold, kills, streak, HP bar, weapon/armor, bots alive, leaderboard (you + bots), kill feed, damage vignette, crosshair, pause/death overlays |
-| **Saves** | Gold, XP, level, kills, best streak, weapon, armor → `localStorage["pit3d_save_v1"]` |
-| **Audio** | Tiny WebAudio synth: hit, kill, level-up, hurt, death, purchase (no asset files) |
-| **Test hooks** | `window.__pit` exposes state/functions for automated smoke tests |
+| **World** | 60×60 stone arena, walls, 8 pillars, 8 gold-banded crates, 4 grass patches, 4 torch lights, spawn ring, drifting dust, sun + shadows |
+| **Player** | First-person controller: pointer-lock look, walk/sprint, jump + gravity, knockback, collision, view bobbing, sword + bow viewmodels with swing/draw animation |
+| **Bots** | 7 Minecraft-style AI players with name + HP-bar labels. Some wear leather/diamond armor, ~28% are **archers** (shoot arrows from range), ~18% have a **bounty**. They wander, chase, melee or shoot, get stunned/slowed/weakened, fly from The Punch, die and respawn after 6 s |
+| **Combat** | Sword reach 4.4 + aim cone, 0.45 s cooldown, crits when falling, blocking, bow draw/release (4–8 base dmg), arrows with gravity, knockback, golden apples |
+| **Mystics** | **Mystic Well** (T1 1,000g · T2 4,000g · T3 8,000g + 1 fresh pants) · T1/T2/T3 tiers with common + RARE enchants · 5 lives per item, lost on death (saved by Divine Miracle / Divine Intervention) · repair 300g/life · fresh items drop from kills (~5% base, boosted by Pants Radar + Mysticism) · equip sword/bow/pants · **141 Pit enchants in data, 120 with working effects** (see below) |
+| **Prestige** | Levels 1–120 with the real pit.wiki XP table (15 → 1,500 per level) · **full 50-prestige table** (multiplier 1× → 100,000×, gold cost 10,000 → 2,000,000) · renown gains 10/20/30/40/50/75/100/250/100 · bracket colors · resets level/gold/streak, keeps mystics + renown upgrades · Fast Pass starts you at level 50 |
+| **Renown shop** | 10 upgrades with real effects: Tenacity, Scam Artist, Renown Gold Boost, Renown XP Bump, Mysticism (I–X, gates T3 + pants enchanting), Extra Hearts, Armory, Celebrity, Divine Intervention, Fast Pass |
+| **HUD** | Colored level + prestige, XP bar, renown, gold, kills, streak, HP + absorption bar, weapon/bow/arrows/armor/apples/bots, leaderboard, kill feed, damage vignette, crosshair, pause/death/panel overlays |
+| **Saves** | Everything (gold, prestige gold, XP, level, prestige, renown, kills, mystics, equipped, fresh items, upgrades) → `localStorage["pit3d_save_v2"]` |
+| **Audio** | WebAudio synth: hit, kill, level-up, hurt, death, purchase, bow, magic |
+
+### Mystic enchantments (from pit.wiki)
+
+| Category | In data (`enchants.js`) | Effects wired in `game.js` | Not simulated (excluded from roll pool) |
+| --- | --- | --- | --- |
+| 🗡️ **Sword** | 46 | **46 / 46** | — |
+| 🏹 **Bow** | 34 | **31 / 34** | Mixed Combat, Telebow, What doesn't kill you |
+| 👖 **Pants** | 61 | **43 / 61** | Billy, McSwimmer, Lodbrok, Negotiator, Pebble, Purple Gold, Self-checkout, Creative, Eggs, TNT, Hunt the Hunter, Martyrdom, Pit Blob, Paparazzi, Snowballs, Snowmen Army, Wolf Pack, Instaboom |
+| **Total** | **141** | **120 / 141** | 21 |
+
+Every enchant has its real name, rarity (RARE!), and all three tier descriptions in `game/enchants.js`. Enchants needing systems this prototype doesn't have (bounties, water, mining, contracts, placeable items, major events) stay in the data but aren't rolled — so every enchant you get from the Mystic Well does something.
+
+### Prestige table (exact, from pit.wiki/Prestige)
+
+| Prestige | Multiplier | Gold to next prestige | Renown on reaching it |
+| --- | --- | --- | --- |
+| 0 | 1× | 10,000 | — |
+| I | 1.1× | 20,000 | 10 |
+| II–IV | 1.2×–1.4× | 20,000–30,000 | 10 |
+| V–IX | 1.5×–3× | 35,000–60,000 | 20 |
+| X | 4× | 70,000 | 20 |
+| XI–XIV | 5×–8× | 80,000–125,000 | 30 |
+| XV–XIX | 9×–16× | 150,000–300,000 | 30–40 |
+| XX–XXV | 18×–36× | 350,000–800,000 | 40–50 |
+| XXVI–XXX | 40×–100× | 900,000–1,000,000 | 75–250 |
+| XXXI–L | 101×–100,000× | 1,000,000–2,000,000 | 100 |
+
+Full 51-row table lives in `PRESTIGE_TABLE` in `game.js`.
+
+## Screenshots
+
+| | |
+| --- | --- |
+| ![Mystic Well](screenshot-mystic.png) | ![Prestige & Renown](screenshot-prestige.png) |
+| Mystic Well — enchant fresh items, see your mystics' enchants and lives | Prestige & Renown — eligibility, renown shop |
 
 ## 30-second quick start
 
@@ -72,20 +113,25 @@ python -m http.server 8080
 
 | File | What it is |
 | --- | --- |
-| [`game/index.html`](game/index.html) | Page shell, HUD, overlays, CSS, Three.js import map |
-| [`game/game.js`](game/game.js) | The whole game (~800 lines, commented) |
-| [`screenshot.png`](screenshot.png) | Gameplay screenshot |
+| [`game/index.html`](game/index.html) | Page shell, HUD, panels (shop / mystic / prestige), CSS, Three.js import map |
+| [`game/game.js`](game/game.js) | The whole game (~1,800 lines, commented) |
+| [`game/enchants.js`](game/enchants.js) | All 141 Pit mystic enchants + tier descriptions (auto-generated) |
+| [`game/tools/build_enchants.py`](game/tools/build_enchants.py) | Regenerates `enchants.js` from pit.wiki |
+| `screenshot*.png` | Gameplay, Mystic Well, Prestige panels |
 
 ## Documentation
 
-- [POSSIBILITIES.md](POSSIBILITIES.md) — full-game roadmap: real multiplayer, Discord Activity, Pit mechanics (kits, enchants, events, prestige), risks
-- [HOW-IT-WORKS.md](HOW-IT-WORKS.md) — architecture, formulas, AI, collision, shop, saves, test results
+- [POSSIBILITIES.md](POSSIBILITIES.md) — roadmap: remaining enchants, real multiplayer, Discord Activity, full Pit mechanics, risks
+- [HOW-IT-WORKS.md](HOW-IT-WORKS.md) — architecture, formulas, enchant engine, prestige/renown, mystic well, AI, tests
 - [STEP-BY-STEP.md](STEP-BY-STEP.md) — run it, play it, host it, publish it, troubleshoot
 
 ## Open questions / known gaps
 
-- **Bots only** — no real multiplayer yet (that needs an authoritative server; see POSSIBILITIES).
-- **Not a full Pit replica yet** — no kits, enchantments, mystic items, real Pit maps, events (Beast/Raffle/Squads/Careful), prestige, trading, or a server-side economy.
+- **Bots only** — no real multiplayer yet (needs an authoritative server; see POSSIBILITIES).
+- **21 of 141 enchants are data-only** (excluded from rolls) — they need systems not in the prototype (bounties, water, mining, contracts, placeable items, events).
+- **Renown shop is a 10-upgrade subset** of the full wiki list — perk unlocks, megastreak bundles, shop items, fishing, and cosmetics aren't simulated.
+- **Prestige cooldown (2h in the real Pit) is not enforced** — prestige instantly once eligible.
+- **Mystic drop rate is boosted** to 5% base (real Pit is ~0.2–0.6%) so mystics are reachable in a short session.
 - **Not wrapped as a Discord Activity** — needs HTTPS hosting + Discord Embedded App SDK.
 - **Desktop only** — pointer lock + mouse + keyboard; no touch controls.
 - **CDN dependency** — Three.js loads from jsDelivr; vendor it locally for offline use.

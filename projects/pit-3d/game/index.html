@@ -8,11 +8,8 @@
 <style>
   :root {
     --gold: #ffaa00;
-    --gold-dark: #c97f00;
-    --panel: rgba(12, 12, 16, 0.72);
+    --panel: rgba(12, 12, 16, 0.74);
     --panel-border: rgba(255, 255, 255, 0.14);
-    --hp: #ff3b3b;
-    --xp: #55ff55;
     --text: #f2f2f2;
   }
   * { box-sizing: border-box; }
@@ -20,41 +17,44 @@
     font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif; user-select: none; }
   #game { display: block; width: 100vw; height: 100vh; }
 
-  /* ---------- HUD ---------- */
   #hud { position: fixed; inset: 0; pointer-events: none; }
   .panel { background: var(--panel); border: 1px solid var(--panel-border); border-radius: 8px;
     padding: 10px 12px; backdrop-filter: blur(4px); }
 
-  #top-left { position: absolute; top: 14px; left: 14px; min-width: 230px; }
-  #top-left .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 3px 0; font-size: 14px; }
-  .stat-label { color: #b9b9c6; font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; }
+  #top-left { position: absolute; top: 14px; left: 14px; width: 250px; }
+  #top-left .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 2px 0; font-size: 14px; }
+  .stat-label { color: #b9b9c6; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; }
   .stat-val { font-weight: 700; font-family: ui-monospace, Consolas, monospace; }
-  #gold { color: var(--gold); }
+  #gold, #renown { color: var(--gold); }
+  #renown { color: #c58cff; }
   #level { color: #8fd3ff; }
   .bar { height: 9px; background: rgba(255,255,255,0.12); border-radius: 5px; overflow: hidden; margin-top: 2px; }
   .bar > div { height: 100%; width: 0%; transition: width 0.12s linear; }
   #xp-fill { background: linear-gradient(90deg, #2ecc40, #9dff6b); }
 
-  #top-right { position: absolute; top: 14px; right: 14px; width: 240px; }
+  #top-right { position: absolute; top: 14px; right: 14px; width: 250px; }
   #top-right h3 { margin: 0 0 6px; font-size: 12px; letter-spacing: 0.08em; color: var(--gold); text-transform: uppercase; }
   #board { list-style: none; margin: 0; padding: 0; font-size: 13px; }
   #board li { display: flex; justify-content: space-between; padding: 2px 0; font-family: ui-monospace, Consolas, monospace; }
   #board li.me { color: var(--gold); font-weight: 700; }
-  #feed { margin-top: 10px; }
+  #feed { margin-top: 10px; max-height: 170px; overflow: hidden; }
   #feed .msg { font-size: 12.5px; padding: 2px 0; color: #e6e6f0; opacity: 0.95; }
   #feed .msg.good { color: #9dff6b; }
   #feed .msg.bad { color: #ff8a8a; }
   #feed .msg.gold { color: var(--gold); }
+  #feed .msg.epic { color: #c58cff; }
 
-  #bottom { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); width: min(520px, 70vw); }
+  #bottom { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); width: min(560px, 72vw); }
   #hp-row { display: flex; align-items: center; gap: 10px; }
-  #hp-bar { flex: 1; height: 16px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.2); }
+  #hp-bar { flex: 1; height: 16px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.2); position: relative; }
   #hp-fill { background: linear-gradient(90deg, #ff2f2f, #ff7a5c); }
-  #hp-text { font-family: ui-monospace, Consolas, monospace; font-weight: 700; min-width: 62px; text-align: right; }
-  #gear { display: flex; justify-content: space-between; margin-top: 8px; font-size: 13px; color: #d6d6e0; }
+  #abs-fill { background: linear-gradient(90deg, #ffd54a, #fff3a8); }
+  #hp-text { font-family: ui-monospace, Consolas, monospace; font-weight: 700; min-width: 96px; text-align: right; }
+  #gear { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; margin-top: 8px; font-size: 13px; color: #d6d6e0; }
   #gear b { color: #fff; }
+  #mystic-tag { color: #c58cff; }
 
-  #hint { position: absolute; left: 14px; bottom: 18px; font-size: 12px; color: #c9c9d6; line-height: 1.55; }
+  #hint { position: absolute; left: 14px; bottom: 18px; font-size: 11.5px; color: #c9c9d6; line-height: 1.65; max-width: 300px; }
   #hint kbd { background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2); border-radius: 4px; padding: 0 5px; font-family: ui-monospace, Consolas, monospace; font-size: 11px; }
 
   #crosshair { position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; transform: translate(-50%, -50%); opacity: 0.9; }
@@ -65,45 +65,66 @@
   #vignette { position: absolute; inset: 0; pointer-events: none; opacity: 0;
     background: radial-gradient(ellipse at center, transparent 45%, rgba(255, 0, 0, 0.55) 100%); transition: opacity 0.12s linear; }
 
-  /* ---------- Bot labels (HTML over 3D) ---------- */
   #labels { position: absolute; inset: 0; overflow: hidden; }
   .bot-label { position: absolute; left: 0; top: 0; transform: translate(-50%, -100%); text-align: center;
     font-size: 12px; font-weight: 700; text-shadow: 0 1px 2px #000, 0 0 4px #000; white-space: nowrap; }
   .bot-label .bbar { width: 58px; height: 5px; margin: 2px auto 0; background: rgba(0,0,0,0.65); border: 1px solid rgba(255,255,255,0.35); border-radius: 3px; overflow: hidden; }
   .bot-label .bfill { height: 100%; width: 100%; background: #ff4d4d; }
+  .bot-label .tag { color: #ffd54a; font-size: 10px; }
 
-  /* ---------- Overlays ---------- */
   .overlay { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
-    background: rgba(6, 8, 14, 0.72); backdrop-filter: blur(3px); z-index: 20; }
+    background: rgba(6, 8, 14, 0.74); backdrop-filter: blur(3px); z-index: 20; }
   .overlay.hidden { display: none; }
-  .card { width: min(560px, 92vw); background: #12151d; border: 1px solid rgba(255,255,255,0.14);
-    border-radius: 14px; padding: 26px 28px; box-shadow: 0 24px 60px rgba(0,0,0,0.6); text-align: center; }
+  .card { width: min(620px, 94vw); max-height: 92vh; overflow-y: auto; background: #12151d; border: 1px solid rgba(255,255,255,0.14);
+    border-radius: 14px; padding: 24px 26px; box-shadow: 0 24px 60px rgba(0,0,0,0.6); text-align: center; }
   .card h1 { margin: 0 0 4px; font-size: 34px; letter-spacing: 0.06em; color: var(--gold);
     text-shadow: 0 3px 0 #6b3d00; }
-  .card .sub { color: #c7c7d6; margin: 0 0 18px; font-size: 14.5px; }
-  .card .controls { text-align: left; display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 0 auto 20px;
-    font-size: 13.5px; color: #d7d7e2; max-width: 420px; }
+  .card h2 { margin: 0 0 4px; color: var(--gold); font-size: 24px; }
+  .card .sub { color: #c7c7d6; margin: 0 0 16px; font-size: 14.5px; }
+  .card .controls { text-align: left; display: grid; grid-template-columns: auto 1fr; gap: 5px 14px; margin: 0 auto 18px;
+    font-size: 13px; color: #d7d7e2; max-width: 460px; }
   .card .controls kbd { background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.22); border-radius: 4px;
     padding: 1px 7px; font-family: ui-monospace, Consolas, monospace; font-size: 12px; text-align: center; }
-  .btn { display: inline-block; cursor: pointer; border: none; border-radius: 9px; padding: 12px 26px;
-    font-size: 16px; font-weight: 800; letter-spacing: 0.04em; color: #1a1200;
+  .btn { display: inline-block; cursor: pointer; border: none; border-radius: 9px; padding: 11px 24px;
+    font-size: 15px; font-weight: 800; letter-spacing: 0.04em; color: #1a1200;
     background: linear-gradient(180deg, #ffc247, #ff9d00); box-shadow: 0 4px 0 #a85f00; transition: transform 0.05s; }
   .btn:hover { filter: brightness(1.06); }
   .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #a85f00; }
   .btn.secondary { background: linear-gradient(180deg, #3a3f52, #2a2e3d); color: #f0f0f5; box-shadow: 0 4px 0 #14161e; }
-  .btn:disabled { opacity: 0.45; cursor: not-allowed; filter: none; }
+  .btn.small { padding: 7px 14px; font-size: 12.5px; box-shadow: 0 3px 0 #a85f00; }
+  .btn.small.secondary { box-shadow: 0 3px 0 #14161e; }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; filter: none; }
 
-  #shop { z-index: 30; }
-  #shop .card { text-align: left; }
-  #shop h2 { margin: 0 0 4px; color: var(--gold); font-size: 24px; }
-  #shop p.note { margin: 0 0 14px; color: #b9b9c6; font-size: 13px; }
+  #shop .card, #mystic .card, #prestige .card { text-align: left; }
+  #shop p.note, #mystic p.note, #prestige p.note { margin: 0 0 12px; color: #b9b9c6; font-size: 13px; }
   .shop-item { display: flex; align-items: center; justify-content: space-between; gap: 12px;
-    padding: 12px 14px; border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; margin-bottom: 10px; background: rgba(255,255,255,0.03); }
-  .shop-item .name { font-weight: 800; font-size: 15px; }
+    padding: 10px 12px; border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; margin-bottom: 8px; background: rgba(255,255,255,0.03); }
+  .shop-item .name { font-weight: 800; font-size: 14.5px; }
   .shop-item .desc { color: #b9b9c6; font-size: 12.5px; margin-top: 2px; }
-  .shop-item .cost { color: var(--gold); font-family: ui-monospace, Consolas, monospace; font-weight: 700; white-space: nowrap; }
-  .shop-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; }
-  #shop-gold { color: var(--gold); font-family: ui-monospace, Consolas, monospace; font-weight: 700; }
+  .shop-item .cost { color: var(--gold); font-family: ui-monospace, Consolas, monospace; font-weight: 700; white-space: nowrap; font-size: 13px; }
+  .shop-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; gap: 10px; flex-wrap: wrap; }
+  #shop-gold, #mystic-gold, #prestige-gold { color: var(--gold); font-family: ui-monospace, Consolas, monospace; font-weight: 700; }
+  .tabs { display: flex; gap: 8px; margin-bottom: 10px; }
+  .tab { flex: 1; padding: 8px; text-align: center; border-radius: 8px; cursor: pointer; font-weight: 700; font-size: 13px;
+    background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); color: #d7d7e2; }
+  .tab.active { background: #2a2e3d; border-color: var(--gold); color: var(--gold); }
+  .mystic-item { padding: 10px 12px; border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; margin-bottom: 8px; background: rgba(255,255,255,0.03); }
+  .mystic-item .mname { font-weight: 800; font-size: 14px; }
+  .mystic-item .mname .tier { color: #c58cff; }
+  .mystic-item .lives { color: #ff8a8a; font-size: 12px; font-family: ui-monospace, Consolas, monospace; }
+  .mystic-item .ench { font-size: 12.5px; color: #9dff6b; margin-top: 2px; }
+  .mystic-item .ench.rare { color: #c58cff; }
+  .mystic-item .mdesc { font-size: 11.5px; color: #9a9aa8; margin-top: 1px; }
+  .mystic-item .mactions { display: flex; gap: 8px; margin-top: 8px; }
+  .section-title { font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: #b9b9c6; margin: 14px 0 8px; }
+  #prestige-status { background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1); border-radius: 10px; padding: 12px 14px; margin-bottom: 12px; font-size: 13.5px; line-height: 1.6; }
+  #prestige-status b { color: var(--gold); }
+  .upg-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 12px; border: 1px solid rgba(255,255,255,0.1); border-radius: 10px; margin-bottom: 7px; background: rgba(255,255,255,0.03); }
+  .upg-item .name { font-weight: 800; font-size: 13.5px; }
+  .upg-item .desc { color: #b9b9c6; font-size: 12px; margin-top: 1px; }
+  .upg-item .lvl { color: #8fd3ff; font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
+  .upg-item .cost { color: var(--gold); font-family: ui-monospace, Consolas, monospace; font-weight: 700; white-space: nowrap; font-size: 12.5px; }
+  .upg-item.locked { opacity: 0.5; }
 </style>
 <script type="importmap">
 {
@@ -123,7 +144,9 @@
   <div id="top-left" class="panel">
     <div class="row"><span class="stat-label">Level</span><span class="stat-val" id="level">1</span></div>
     <div class="bar"><div id="xp-fill"></div></div>
-    <div class="row"><span class="stat-label">XP</span><span class="stat-val" id="xp-text">0 / 100</span></div>
+    <div class="row"><span class="stat-label">XP</span><span class="stat-val" id="xp-text">0 / 15</span></div>
+    <div class="row"><span class="stat-label">Prestige</span><span class="stat-val" id="prestige-label">0</span></div>
+    <div class="row"><span class="stat-label">Renown</span><span class="stat-val" id="renown">0</span></div>
     <div class="row"><span class="stat-label">Gold</span><span class="stat-val" id="gold">100</span></div>
     <div class="row"><span class="stat-label">Kills</span><span class="stat-val" id="kills">0</span></div>
     <div class="row"><span class="stat-label">Streak</span><span class="stat-val" id="streak">0</span></div>
@@ -138,34 +161,42 @@
   <div id="bottom" class="panel">
     <div id="hp-row">
       <div class="stat-label">HP</div>
-      <div class="bar" id="hp-bar"><div id="hp-fill"></div></div>
+      <div class="bar" id="hp-bar"><div id="hp-fill"></div><div id="abs-fill" style="position:absolute;left:0;top:0;"></div></div>
       <div id="hp-text">20 / 20</div>
     </div>
     <div id="gear">
-      <span>Weapon: <b id="weapon">Wooden Sword</b></span>
+      <span>Weapon: <b id="weapon">Wooden Sword</b> <span id="mystic-tag"></span></span>
+      <span>Bow: <b id="bow">8 dmg</b> · Arrows: <b id="arrows">32</b></span>
       <span>Armor: <b id="armor">None</b></span>
+      <span>Apples: <b id="apples">2</b></span>
       <span>Bots: <b id="bots-alive">0</b></span>
     </div>
   </div>
 
   <div id="crosshair"></div>
   <div id="hint">
-    <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move · <kbd>Space</kbd> jump · <kbd>Shift</kbd> sprint · <kbd>LMB</kbd> attack<br>
-    <kbd>B</kbd> shop · <kbd>Esc</kbd> pause
+    <kbd>W A S D</kbd> move · <kbd>Space</kbd> jump · <kbd>Shift</kbd> sprint · <kbd>1</kbd>/<kbd>2</kbd> sword/bow<br>
+    <kbd>LMB</kbd> attack · <kbd>RMB</kbd> block (sword) / draw bow · <kbd>Q</kbd> eat apple<br>
+    <kbd>B</kbd> shop · <kbd>M</kbd> mystic well · <kbd>P</kbd> prestige · <kbd>Esc</kbd> pause
   </div>
 </div>
 
 <div id="overlay" class="overlay">
   <div class="card">
     <h1 id="overlay-title">THE PIT 3D</h1>
-    <p class="sub" id="overlay-sub">A 3D Hypixel Pit-style arena prototype. Kill bots, earn gold and XP, buy better gear.</p>
+    <p class="sub" id="overlay-sub">A 3D Hypixel Pit-style arena prototype. Kill bots, earn gold and XP, enchant mystics, prestige.</p>
     <div class="controls">
       <kbd>W A S D</kbd><span>Move</span>
       <kbd>Mouse</kbd><span>Look around</span>
+      <kbd>1 / 2</kbd><span>Switch held weapon: sword / bow</span>
       <kbd>LMB</kbd><span>Attack (hold to swing)</span>
-      <kbd>Space</kbd><span>Jump</span>
+      <kbd>RMB</kbd><span>Block with sword / hold to draw and release to fire bow</span>
+      <kbd>Space</kbd><span>Jump (double-jump with the pants enchant)</span>
       <kbd>Shift</kbd><span>Sprint</span>
-      <kbd>B</kbd><span>Open / close the shop</span>
+      <kbd>Q</kbd><span>Eat a golden apple (heal + absorption)</span>
+      <kbd>B</kbd><span>Shop (swords, armor)</span>
+      <kbd>M</kbd><span>Mystic Well (enchant fresh items, manage mystics)</span>
+      <kbd>P</kbd><span>Prestige &amp; Renown shop</span>
       <kbd>Esc</kbd><span>Pause / release mouse</span>
     </div>
     <button class="btn" id="play-btn">Click to play</button>
@@ -180,6 +211,40 @@
     <div class="shop-foot">
       <span>Your gold: <span id="shop-gold">0</span></span>
       <button class="btn secondary" id="shop-close">Back to the pit</button>
+    </div>
+  </div>
+</div>
+
+<div id="mystic" class="overlay hidden">
+  <div class="card">
+    <h2>🔮 The Mystic Well</h2>
+    <p class="note">Enchant fresh mystic items with gold. Higher tiers roll more enchants and can roll <span style="color:#c58cff">RARE</span> ones. Equipped mystics lose a life when you die. Press <b>M</b> or <b>Esc</b> to close.</p>
+    <div class="tabs" id="mystic-tabs">
+      <div class="tab active" data-kind="sword">🗡️ Sword</div>
+      <div class="tab" data-kind="bow">🏹 Bow</div>
+      <div class="tab" data-kind="pants">👖 Pants</div>
+    </div>
+    <div id="mystic-well"></div>
+    <div class="section-title">Your mystic items</div>
+    <div id="mystic-list"></div>
+    <div class="shop-foot">
+      <span>Gold: <span id="mystic-gold">0</span> · Fresh: <span id="mystic-fresh">—</span></span>
+      <button class="btn secondary" id="mystic-close">Back to the pit</button>
+    </div>
+  </div>
+</div>
+
+<div id="prestige" class="overlay hidden">
+  <div class="card">
+    <h2>⭐ Prestige &amp; Renown</h2>
+    <p class="note">Reach <b>level 120</b> and earn enough gold during your prestige to reset and gain <b>Renown</b>. Renown buys permanent upgrades. Press <b>P</b> or <b>Esc</b> to close.</p>
+    <div id="prestige-status"></div>
+    <button class="btn" id="prestige-btn" style="width:100%;margin-bottom:6px;">Prestige!</button>
+    <div class="section-title">Renown shop</div>
+    <div id="renown-shop"></div>
+    <div class="shop-foot">
+      <span>Renown: <span id="prestige-renown">0</span> · Gold: <span id="prestige-gold">0</span></span>
+      <button class="btn secondary" id="prestige-close">Back to the pit</button>
     </div>
   </div>
 </div>
