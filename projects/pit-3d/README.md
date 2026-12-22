@@ -134,7 +134,7 @@ python -m http.server 8080
 
 - **Bots only** — no real multiplayer yet (needs an authoritative server; see POSSIBILITIES).
 - **All 141 enchants are wired**, some as prototype approximations (e.g. Hunt the Hunter checks whether the attacker bot has a bounty; Martyrdom is a damage burst; Assassin triggers while blocking instead of sneaking).
-- **Renown shop is a 10-upgrade subset** of the full wiki list; **perks: 17 of 22** from pit.wiki/Perks are implemented (3 active slots) — Mineman, Lucky Diamond, Fishing Rod, Lava Bucket, Olympus, Soup, Co-op Cat, Assistant (to the) Streaker, Conglomerate, Kung Fu Knowledge and Barbarian are not; killstreaks, megastreaks, the item shop, dark/rage pants, and major events beyond Beast aren't simulated.
+- **Renown shop is a 10-upgrade subset** of the full wiki list; **perks: 17 of 28** from pit.wiki/Perks are implemented (3 active slots) — Mineman, Lucky Diamond, Fishing Rod, Lava Bucket, Olympus, Soup, Co-op Cat, Assistant (to the) Streaker, Conglomerate, Kung Fu Knowledge and Barbarian are not; killstreaks, megastreaks, the item shop, dark/rage pants, and major events beyond Beast aren't simulated.
 - **Prestige cooldown (2h in the real Pit) is not enforced** — prestige instantly once eligible.
 - **Mystic drop rate is boosted** to 5% base (real Pit is ~0.2–0.6%) so mystics are reachable in a short session.
 - **Not wrapped as a Discord Activity** — needs HTTPS hosting + Discord Embedded App SDK.

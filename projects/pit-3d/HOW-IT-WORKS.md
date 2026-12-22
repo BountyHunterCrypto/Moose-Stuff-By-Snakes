@@ -152,7 +152,7 @@ heldEnch(name)  // level on the currently held weapon (sword or bow)
 | **What doesn't kill you** | Your own arrow hitting you after 0.5 s heals 1.5/2.5/3.5♥ (3 s cd) | What doesn't kill you |
 | **Perks** | `PERKS` (17) bought with gold and level-gated, up to `PERK_SLOTS = 3` active; panel `P` lists Buy / Activate; `hasPerk(id)` gates effects in the damage, kill, arrow and pickup hooks | Golden Heads, Trickle-down, Strength-Chaining, Bonk!, Bounty Hunter, Safety First, Spammer, Gladiator, Vampire, Overheal, Rambo, Dirty, First Strike, Streaker, Thick, Recon, Marathon |
 
-Not simulated from pit.wiki/Perks (22 total): Mineman, Lucky Diamond, Fishing Rod, Lava Bucket, Olympus, Soup, Co-op Cat, Assistant (to the) Streaker, Conglomerate, Kung Fu Knowledge, Barbarian.
+Not simulated from pit.wiki/Perks (11 of 28): Mineman, Lucky Diamond, Fishing Rod, Lava Bucket, Olympus, Soup, Co-op Cat, Assistant (to the) Streaker, Conglomerate, Kung Fu Knowledge, Barbarian.
 
 ## Combat numbers
 
@@ -228,7 +228,7 @@ Written on kill, level-up, purchase, enchant, equip, repair, prestige, renown bu
 ## Limitations
 
 - Single-player with AI bots only; no networking.
-- 141/141 enchants wired (some approximated: Hunt the Hunter checks attacker bounty, Martyrdom is a damage burst, Assassin triggers while blocking instead of sneaking); renown shop = 10 upgrades; perks = 17 of 22; no killstreaks/megastreaks/item shop/dark & rage pants; only the Beast event exists.
+- 141/141 enchants wired (some approximated: Hunt the Hunter checks attacker bounty, Martyrdom is a damage burst, Assassin triggers while blocking instead of sneaking); renown shop = 10 upgrades; perks = 17 of 28; no killstreaks/megastreaks/item shop/dark & rage pants; only the Beast event exists.
 - No prestige cooldown; mystics are kept through prestige; mystic drop rate boosted.
 - Pants gating (Mysticism IX) + 1,000–8,000g costs make the full loop long — tune `MYSTIC_DROP_BASE`, `WELL_COSTS`, or `RENOWN_UPGRADES` for faster testing.
 - No mobile/touch support; no settings menu.
