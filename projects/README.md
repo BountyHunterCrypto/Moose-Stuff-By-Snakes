@@ -15,6 +15,7 @@ One folder per project. Each folder follows the structure in [`../templates/proj
 | [`discord-pit-bot/`](discord-pit-bot/) | The Hex0rb Pit — Discord Pit Bot | ✅ Working |
 | [`wynncraft-lunar-guide/`](wynncraft-lunar-guide/) | Wynncraft on Lunar Client | ✅ Working |
 | [`moose-configs-2023/`](moose-configs-2023/) | Moose Configs 2023 | ✅ Working |
+| [`pit-3d/`](pit-3d/) | The Pit 3D (playable 3D prototype) | 🧪 Prototype |
 
 ## Adding a project
 
