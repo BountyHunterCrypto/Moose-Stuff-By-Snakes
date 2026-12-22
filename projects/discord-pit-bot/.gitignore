@@ -1,0 +1,5 @@
+# Runtime game data — never commit player saves
+players.json
+players.json.tmp
+__pycache__/
+*.pyc

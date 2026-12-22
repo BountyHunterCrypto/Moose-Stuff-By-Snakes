@@ -1,0 +1,58 @@
+# robots.txt — block AI / training crawlers
+# Source list: Moose, 2025-07-18 ("Botlist")
+# Usage: copy to https://yourdomain.com/robots.txt, or merge these blocks into your existing robots.txt.
+#
+# IMPORTANT:
+#  * robots.txt is a voluntary convention. Well-behaved bots obey it; others may ignore it.
+#  * Google-Extended controls Gemini/Vertex AI training ONLY — it does not affect Google Search.
+#  * Blocking YandexBot / YandexMobileBot removes your site from Yandex Search results.
+#  * Blocking CCBot removes your site from Common Crawl, an open dataset used by many models.
+#  * For enforcement, pair this with a CDN/WAF rule (e.g. Cloudflare "Block AI bots").
+
+User-agent: CCBot
+Disallow: /
+
+User-agent: ChatGPT-User
+Disallow: /
+
+User-agent: GPTBot
+Disallow: /
+
+User-agent: Google-Extended
+Disallow: /
+
+User-agent: anthropic-ai
+Disallow: /
+
+User-agent: ClaudeBot
+Disallow: /
+
+User-agent: Omgilibot
+Disallow: /
+
+User-agent: Omgili
+Disallow: /
+
+User-agent: FacebookBot
+Disallow: /
+
+User-agent: Diffbot
+Disallow: /
+
+User-agent: Bytespider
+Disallow: /
+
+User-agent: ImagesiftBot
+Disallow: /
+
+User-agent: cohere-ai
+Disallow: /
+
+User-agent: YandexCalendar
+Disallow: /
+
+User-agent: YandexMobileBot
+Disallow: /
+
+User-agent: YandexBot
+Disallow: /

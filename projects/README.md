@@ -6,6 +6,15 @@ One folder per project. Each folder follows the structure in [`../templates/proj
 | --- | --- | --- |
 | [`handy-windows-toolkit/`](handy-windows-toolkit/) | Handy Windows Toolkit | ✅ Working |
 | [`hold-left-click-toggle/`](hold-left-click-toggle/) | Hold Left Click Toggle | ✅ Working |
+| [`discord-archive-toolkit/`](discord-archive-toolkit/) | Discord Archive Toolkit | ✅ Working |
+| [`client-brand-analytics/`](client-brand-analytics/) | Client Brand Analytics | ✅ Working |
+| [`ai-crawler-botlist/`](ai-crawler-botlist/) | AI Crawler Botlist | ✅ Working |
+| [`medtracker/`](medtracker/) | MedTracker | ✅ Working |
+| [`android-private-dns-toolkit/`](android-private-dns-toolkit/) | Android Private DNS & Remote Toolkit | ✅ Working |
+| [`git-basics-clone-guide/`](git-basics-clone-guide/) | Git Basics: Install & Clone Guide | ✅ Working |
+| [`discord-pit-bot/`](discord-pit-bot/) | The Hex0rb Pit — Discord Pit Bot | ✅ Working |
+| [`wynncraft-lunar-guide/`](wynncraft-lunar-guide/) | Wynncraft on Lunar Client | ✅ Working |
+| [`moose-configs-2023/`](moose-configs-2023/) | Moose Configs 2023 | 💡 Pending |
 
 ## Adding a project
 

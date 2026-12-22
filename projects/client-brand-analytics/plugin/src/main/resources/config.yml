@@ -1,0 +1,33 @@
+# ClientBrandLogger configuration
+#
+# What this plugin collects (and nothing else):
+#   * player name
+#   * player UUID
+#   * client brand string the player's client sends to the server on join
+#     (the vanilla "minecraft:brand" plugin message: vanilla, fabric, forge,
+#      neoforge, lunarclient, badlion, ...)
+#   * timestamp of the join (implicit: when the log line / webhook is sent)
+#
+# No client-side code is installed on players. No device fingerprinting, no
+# hidden payloads. Clients can spoof their brand, so treat it as a hint, not proof.
+# Tell your players you log this (server rules / privacy notice).
+
+log-to-console: true
+
+brand-check:
+  # Ticks to wait after join before reading the brand (20 ticks = 1 second).
+  # The brand arrives in a plugin message shortly after join, so waiting avoids
+  # reading it too early.
+  initial-delay-ticks: 40
+  # If the brand is still not available, retry every N ticks...
+  retry-delay-ticks: 20
+  # ...up to this many total attempts, then report "unknown".
+  max-attempts: 5
+
+webhook:
+  # Send each join as a Discord webhook message. Keep the URL private.
+  enabled: false
+  url: ""
+  username: "Client Brand Logger"
+  # Discord rejects content longer than 2000 characters; this caps it lower.
+  max-content-length: 300

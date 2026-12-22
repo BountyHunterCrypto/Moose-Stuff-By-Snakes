@@ -1,0 +1,36 @@
+{
+  "dcePath": "",
+  "outputRoot": "./exports",
+  "defaultFormat": "HtmlDark",
+  "targets": [
+    {
+      "name": "my-server",
+      "type": "guild",
+      "id": "123456789012345678",
+      "format": "HtmlDark",
+      "media": true,
+      "reuseMedia": false,
+      "includeThreads": "all",
+      "enabled": true
+    },
+    {
+      "name": "announcements",
+      "type": "channel",
+      "id": "234567890123456789",
+      "format": "Json",
+      "enabled": true
+    },
+    {
+      "name": "all-dms",
+      "type": "dm",
+      "format": "HtmlDark",
+      "enabled": false
+    },
+    {
+      "name": "everything",
+      "type": "all",
+      "format": "HtmlDark",
+      "enabled": false
+    }
+  ]
+}

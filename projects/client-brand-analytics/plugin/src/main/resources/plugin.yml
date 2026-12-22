@@ -1,0 +1,16 @@
+name: ClientBrandLogger
+version: '${version}'
+main: io.github.moosestuff.clientbrand.ClientBrandLogger
+api-version: '1.21'
+description: Logs the client brand each player joins with (server-side only) to the console and optionally a Discord webhook.
+author: Moose Stuff By Snakes
+website: https://github.com/BountyHunterCrypto/Moose-Stuff-By-Snakes
+commands:
+  clientbrand:
+    description: Show cached client brands for online players, or reload the config.
+    usage: /clientbrand [player|reload]
+    permission: clientbrand.lookup
+permissions:
+  clientbrand.lookup:
+    description: Allows using /clientbrand
+    default: op
