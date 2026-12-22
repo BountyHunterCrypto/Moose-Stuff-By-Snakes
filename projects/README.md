@@ -14,7 +14,7 @@ One folder per project. Each folder follows the structure in [`../templates/proj
 | [`git-basics-clone-guide/`](git-basics-clone-guide/) | Git Basics: Install & Clone Guide | ✅ Working |
 | [`discord-pit-bot/`](discord-pit-bot/) | The Hex0rb Pit — Discord Pit Bot | ✅ Working |
 | [`wynncraft-lunar-guide/`](wynncraft-lunar-guide/) | Wynncraft on Lunar Client | ✅ Working |
-| [`moose-configs-2023/`](moose-configs-2023/) | Moose Configs 2023 | 💡 Pending |
+| [`moose-configs-2023/`](moose-configs-2023/) | Moose Configs 2023 | ✅ Working |
 
 ## Adding a project
 

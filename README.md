@@ -28,7 +28,7 @@
 | 8 | [Git Basics: Install & Clone Guide](projects/git-basics-clone-guide/) | `projects/git-basics-clone-guide/` | Developer tooling | ✅ Working | Cleaned-up install Git / clone a repo guide for Windows, macOS, and Linux, plus update workflow and first-clone troubleshooting. |
 | 9 | [The Hex0rb Pit — Discord Pit Bot](projects/discord-pit-bot/) | `projects/discord-pit-bot/` | Discord bot / game | ✅ Working | Hypixel Pit-style Discord text RPG — rebuilt from the original attempt with leveling, working combat timer, battles vs real players, shop, inventory, leaderboard. |
 | 10 | [Wynncraft on Lunar Client](projects/wynncraft-lunar-guide/) | `projects/wynncraft-lunar-guide/` | Minecraft / modpack guide | ✅ Working | Install guide for the "Wynncraft for Lunar Client" modpack: mod list, Unpair workflow, optional QoL mods (Voices of Wynn, Wynnventory, Immersive UI + OctoLib/ShatterLib), troubleshooting. |
-| 11 | [Moose Configs 2023](projects/moose-configs-2023/) | `projects/moose-configs-2023/` | Minecraft configs | 💡 Pending | Archive of Moose's 2023 Minecraft configs — awaiting the zip (attachment path was missing); structure ready to fill in. |
+| 11 | [Moose Configs 2023](projects/moose-configs-2023/) | `projects/moose-configs-2023/` | Minecraft / Lunar Client configs | ✅ Working | Analyzed `Moose_Configs_2023.zip`: Lunar Client profile (76 mods, keybinds, FOV 108, performance settings) committed in `lunar-profile/` + 9 resource packs documented with SHA-256 manifest (binaries not committed). |
 
 > When a project is added, it gets a row here and a folder under [`projects/`](projects/).
 
