@@ -1,0 +1,22 @@
+# OS junk
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editors
+.vscode/
+.idea/
+*.swp
+
+# Env / secrets — never commit these
+.env
+.env.*
+*.pem
+*.key
+
+# Build output
+dist/
+build/
+node_modules/
+__pycache__/
+*.log
