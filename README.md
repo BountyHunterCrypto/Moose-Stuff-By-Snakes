@@ -18,7 +18,7 @@
 
 | # | Project | Folder | Category | Status | One-line summary |
 | --- | --- | --- | --- | --- | --- |
-| — | _No projects yet — first one incoming._ | — | — | — | — |
+| 1 | [Handy Windows Toolkit](projects/handy-windows-toolkit/) | `projects/handy-windows-toolkit/` | PC tools / utilities | ✅ Working | 24 curated Windows utilities for diagnostics, benchmarking, cleanup, drivers, bootable USBs, file management, and customization — with full links and step-by-step usage. |
 
 > When a project is added, it gets a row here and a folder under [`projects/`](projects/).
 

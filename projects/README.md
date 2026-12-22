@@ -4,7 +4,7 @@ One folder per project. Each folder follows the structure in [`../templates/proj
 
 | Folder | Project | Status |
 | --- | --- | --- |
-| — | _No projects yet._ | — |
+| [`handy-windows-toolkit/`](handy-windows-toolkit/) | Handy Windows Toolkit | ✅ Working |
 
 ## Adding a project
 
